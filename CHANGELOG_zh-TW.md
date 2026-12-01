@@ -2,6 +2,276 @@
 
 > 此文件由 AI 自動翻譯，僅供參考。原文請見 [CHANGELOG.md](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)
 
+## 2.1.333
+- 新增 `/code-review` 對 REVIEW.md 的支援：本地 review 現在會依照 repo 預設分支根目錄的 REVIEW.md 來進行
+- 新增讓 Claude 停止 workflow 中某一個執行中的 agent、其他 agent 繼續跑的能力
+- Gateway：使用者達到花費上限時，429 回應新增 `error.details.error_code: spend_limit_reached`
+- 新增 `CLAUDE_CODE_DISABLE_POWERSHELL_PARSER_OVERLAP=1`，可在重試開始前先停掉很慢的 PowerShell parser，避免兩個同時跑
+- 當另一個 session 被擱置（held）的訊息逾時沒人回應時，新增提示
+- Self-hosted runner：當 subagent 被新的 Claude Code 行程恢復（resume）時，在任何 runner 上都會顯示一次性提示，告知先前尚未 push 的檔案變更可能已經不見
+- `claude plugin validate` 新增 `Runs` 清單，列出 plugin 或 marketplace 自己的檔案中所指名的指令與 server
+- `/plugin` 新增 Built-in 分頁，依群組以易讀名稱列出內建 plugin，並標示你組織設定強制開啟或關閉的項目
+- 新增讓任何 mod 把自己的紀錄以 `claude_code.plugin_event` 送到你的 OpenTelemetry collector 的能力
+- `claude plugin validate --json` 新增 mod 註冊的名稱，並對可能註冊其他名稱的呼叫加上標記
+- 為 mod 的 `$.prompt.submit` 新增 `consent`，並新增 `next.origin.isByPerson`：回應你的按鍵、輸入的指令或回答所送出的 prompt，會算作你自己發起的一輪（turn）
+- 為 mod 的 `$.prompt.submit` 新增 `wait: false`：prompt 會在執行中那一輪的下一步就加入，不必等該輪結束
+- 新增 `CommandRow`，讓 mod 可以繪製指令在 slash 選單中的標籤
+- 為 mod 新增 `session.end`：Claude Code 自行重啟時（例如 /tui）會觸發；mod 的 plugin 被關閉或解除安裝時，則以新的原因 `unload` 觸發
+- `$.state.set` 新增 `lasts: "transcript"`，讓 mod 的值在 resume 和 fork 時恢復、跟著 rewind 回溯，並在 compaction 後保留
+- 新增 mod 指名列（row）的繪製機制：終端機會在該列名稱上觸發 `ui.render`，若沒有 mod 繪製，則顯示一行暗色的文字
+- 為 mod 以 `$.session.append` 附加的列新增 `name` 和 `data`，可用 `$.session.messages({ name })` 讀回；有名稱的列可以沒有內容
+- 新增 `$.ui.render`，讓 mod 可以繪製元件，並讓其他 mod 包裝、改樣式或取代
+- 為 mod 的 `$.process` 新增 `terminal` 和 `sandbox` 選項
+- 新增 `$.http.stream`，讓 mod 邊接收邊讀取 response body；`$.http.fetch` 新增 `{ base64 }` request body，以及 `timeoutMs`（最長十分鐘）和 `redirect: "manual"`
+- mod 的 `$.command.register`、`$.tool.register` 和 `$.agent.register` 呼叫所回傳的物件新增 `dispose()`
+- 新增以 `$.session.messages({ id })` 讀取專案中另一個已儲存 session 的能力，適用於終端機 session 中的 mod
+- 新增 `$.session.messages({ id })`，讓 mod 讀取執行中 session 自上次 compaction 以來的各列，每列都附有 handle
+- 新增 `Ask` render site，讓 mod 可以在工具的權限提示上方繪製內容來說明提示；`AskUserQuestion` 的 render props 也新增 `tool_use_id`
+- 新增 `$.session.load`，讓 mod 在兩輪之間 resume、clear、branch 或 rewind 對話
+- 新增 `session.load` 事件，涵蓋 `/resume`、`/clear`、`/branch` 和 `/rewind`，mod 可以否決（veto）；監聽 `*` 或 `session.*` 的 hook 現在也會收到
+- 為 mod 新增 `session.state` 事件（busy、waiting、idle），並在 `$.session.info()` 加上 `state`；既有監聽 `*` 和 `session.*` 的 hook 會開始收到此事件
+- 新增讓標點符號（例如 "/" 或 "?"）可作為 mod Button 的快捷鍵（hotkey）
+- 新增 `ui.key` mod 事件：在終端機中，指名此事件的 hook 可以放行或攔截在 prompt、pane 或 prompt 上方按下的按鍵，也能把它換成編輯或移動動作
+- mod 新增檔案的 compare-and-set：`$.fs.stat` 會回傳 `version`，`$.fs.write` 和 `$.fs.remove` 接受 `ifVersion`
+- 為 mod 新增 `$.fs.remove`、`$.fs.rename`、`$.fs.copy`，以及 `$.fs.write` 的位元組寫入
+- mod 的 `$.store` 新增 compare-and-set：讀取 key 時一併取得 version，之後 `set` 或 `delete` 帶上 `ifVersion`，只有在該 key 仍是那個 version 時才會執行
+- 為 mod 以 `$.tool.register` 註冊的工具新增 trait：唯讀、可並行（concurrency-safe）、具破壞性、會執行程式碼、搜尋提示、何時使用的說明，以及顯示標題
+- mod 的 `tool.run` 回應新增 `content` 和 `isEnd`，可為工具呼叫提供文字與圖片區塊給 Claude，並在呼叫後結束該輪
+- 新增 `Placeholder` render site，讓 mod 設定空白 prompt 的暗色範例行；`/plugin` 也新增「Example prompts」開關，可關閉 "Try …" 範例
+- 為 mod 的 `$.session.usage()` 和 `session.measure` 新增 `promptCache`：顯示 prompt cache 是否仍是熱的（warm）、何時過期，以及上次未命中（miss）的原因
+- 新增 `$.model.stream`：讓 mod 在模型產生內容時逐段讀取
+- 為 mod 的 `$.model.complete` 呼叫新增 `schema` 和 `thinking`，支援 JSON 回覆與 extended thinking；結果現在會標明回答的模型
+- 為 mod 新增 `$.session.waitUntil`，讓 `claude -p` 和 SDK 在結束時最多等 30 秒，等 mod 登記的工作做完
+- mod 自己的 `$` 呼叫之 `next.origin` 新增 `pluginId`，適用時也有 `isOfficial`；會精確比對該 origin 的 mod 測試需要配合新欄位
+- 為 `plugin: "engine"` 下的 mod 新增唯讀的 `$.state` 值：權限模式與規則、MCP server，以及終端機焦點
+- 為 `plugin: "engine"` 下的 mod 新增唯讀的 `$.state` 值：已載入的 plugin
+- `$.ui.toast` 新增 `place`、`key` 和 `priority` 選項，讓 mod 能在通知列上保留、取代和移除單獨一行
+- 為 mod 的 `$.ui.open` 新增 `wait`：呼叫會在 pane 關閉時 resolve，並帶有傳給 `$.ui.close` 的 `value`
+- mod 提供的 noun 新增串流方法：寫成 `async function*`；沒有預設值的第二個參數會收到 `{ signal }`
+- mod noun 的事件之 `next.origin` 新增 `agentId` 和 `tool_use_id`，讓 hook 能分辨是哪個 subagent 或工具呼叫發出的請求
+- `/plugin` 新增 `Used by` 列，列出呼叫 mod 所提供 noun 的 mod
+- 修正 macOS 和 Linux 上，reader 讀取太慢時 `claude -p` 會遺失成功執行輸出結尾的問題；現在會最多等 30 秒，若還有未讀取的內容會發出警告
+- 修正 `git status` 非常慢或卡住時，第一個 prompt、subagent 和 `-p` 最多會等 10 分鐘的問題；Claude 現在 30 秒後就會繼續
+- 修正 token 計數請求沒有回應時，讀取較大的檔案、大型 MCP 結果、`@` mention 和 `/context` 會卡住 10 分鐘以上的問題
+- 修正沒有提供 GET stream 的 HTTP MCP server，在 server 或 proxy 未回應就關閉 response stream 後，工具呼叫最多會卡 5 分鐘的問題
+- 修正 Linux 上，當 build 或其他指令在 repo 中大量建立與刪除檔案時，記憶體暴增數 GB 且 CPU 維持 100% 的問題
+- 修正當 `--model default` 或被封鎖的 `--model sonnet` 解析成帳號沒有權限的模型時，背景 session 在 `/background` 或喚醒（wake）後出現模型錯誤的問題
+- 修正 plugin 的 language server 在啟動時結束或保持沉默，導致一輪（turn）卡住的問題：現在結束會立即讓呼叫失敗，沉默的 server 預設在 60 秒後放棄該呼叫
+- 修正雲端與 headless session 中，`!` 指令讀取標準輸入（standard input）時會卡住十分鐘的問題
+- 修正持續以代碼 2 快速結束的 `asyncRewake` hook 會讓 Claude 陷入無限喚醒迴圈的問題；現在連續喚醒 8 次後就會停止（可用 `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` 調整）
+- 修正當設定了 `sandbox.failIfUnavailable` 但 sandbox 無法啟動時，Claude Code 在全螢幕模式下無訊息就結束、背景 session 也不顯示原因的問題
+- 修正遠端 session 重啟時，若 Stop 之後排入了背景通知，已停止的回覆有時會再次執行，以及 Claude 看不到你在重啟期間停止的訊息的問題
+- 修正用 `gh api` 開啟的 pull request，在指令為多行、路徑有加引號或使用 `--input` 時，沒有被計入 pull request 數量與 session 連結的問題
+- 修正模型 fallback 後，subagent 向 hook 和 shell 指令回報的是主對話 effort 等級的問題
+- 修正 subagent 自己的 MCP server 拿到另一個同名 MCP server 的工具描述的問題
+- 修正 server 以 HTTP 400 憑證頁面回應時，更新過或新加入的 mTLS client 憑證沒有送進模型請求的問題；憑證錯誤現在會說明該檢查什麼
+- 修正 `/model` 和 SDK 切換模型時，遇到 API 第一次回應 "overloaded" 就失敗的問題：模型檢查現在最多會重試 2.5 秒
+- 修正 `CLAUDE_CODE_RESUME_INTERRUPTED_TURN` 在沒有已儲存 prompt 或回覆的 session 中，會傳給 Claude 一個沒人要求的請求的問題
+- 修正 `awsAuthRefresh` 或 `gcpAuthRefresh` 登入在時間限制到期、取消或結束時被中止後，有時被當成登入完成的問題
+- 修正 `/rewind` 會刪除檔案的問題：該檔案原本不存在，後來編輯它失敗、之後又被放回來
+- 修正 Code 分頁的 session 在重啟後回到已被移出的 worktree 的問題
+- 修正從 zip 檔載入的 plugin，其 SessionEnd hook 在結束時失敗並出現 "Plugin directory does not exist" 的問題
+- 修正工具執行中按 Esc 時，排隊中的訊息在沒有被中斷工具結果的情況下就被送出的問題
+- 修正兩個 session 同時下載時，plugin marketplace 的新增與更新失敗、marketplace 被移除或內容不完整的問題
+- 修正 WSL 和 Windows 上，剪貼簿一直沒有回應時，prompt 停在 "Pasting…" 且忽略 Enter 的問題
+- Windows：修正閒置 session 在它監看的資料夾被刪除後，佔滿一顆 CPU 核心的問題
+- Windows：修正部分網路磁碟與虛擬磁碟的根目錄下工具呼叫被拒絕的問題
+- 修正 Claude Desktop 的唯讀側邊對話（side chat，例如在 WSL session 中）忽略語言設定的問題
+- Remote Control：修正事件串流持續拒絕新憑證時 CPU 使用率偏高，以及執行中的 session 重新連線後，來自其他裝置的 Stop 被重複套用一次的問題
+- 修正長 session 中，非全螢幕模式下終端機 scrollback 遺失行數，以及 Windows 或開啟減少動態效果（reduced motion）時，高的權限提示上方遺失行數的問題
+- 修正 Claude Desktop Code 分頁中，subagent 被提供了 app 會拒絕的工作清單與收尾工具的問題
+- 修正桌面 app Code 分頁中，Claude 在指令裡切換資料夾後，@-mention 附上錯誤檔案或沒有附上檔案的問題
+- 修正桌面 app Code 分頁中，在 plan mode 下 Rewind 後計畫（plan）消失的問題
+- 修正啟動時同一資料夾下有多個被監看的檔案不存在時，`FileChanged` hook 只對其中一個檔案觸發的問題
+- 修正 agents view 中，列出的 session 以非常長的 prompt 啟動時打字很慢的問題
+- 修正檔案監看造成 CPU 使用率偏高的問題：包括檔案無法被檢查時的閒置 session，以及對啟動後才建立的資料夾、或忙碌資料夾中不存在的路徑使用 `FileChanged` hook 的情況
+- 修正螢幕閱讀器模式下，agents view 的語音聽寫會持續重繪輸入列的問題
+- 修正 `--plugin-dir` mod 的資料夾內有大量非程式碼、非 JSON 的 build 檔案時 CPU 使用率偏高的問題
+- 修正 `claude -p` 中的 hook、MCP server 或 language server 不停輸出大量內容或通知時，記憶體無限成長的問題
+- 修正無法讀取或寫入的 agent team inbox：寫入期間訊息遺失，以及 teammate 無止盡重複執行 turn 的問題
+- 修正 WSL 上的 `claude mcp add-from-claude-desktop` 在搭配封裝版 Windows Claude Desktop 時，找不到 server 或找到過時 server 的問題
+- 修正 workflow script 在緊密迴圈中不斷寫 log 而吃掉數 GB 記憶體的問題
+- 修正長 session 開啟 OpenTelemetry 內容記錄（content logging）時記憶體暴增數 GB 的問題，collector 很慢或掛掉時最嚴重
+- 修正 language server 在 session 閒置或執行長指令時重複發布 diagnostics，導致記憶體成長以及下一輪凍結的問題
+- 修正對有數千筆 IDE diagnostics 的檔案做完編輯後，用 Ctrl+O 開啟 transcript 會凍結並佔用大量記憶體的問題
+- 修正當 CLI 短暫停頓，或在轉錄期間按下 Space 時，語音聽寫有時無法啟動、無法送出 prompt 或遺失你說的話的問題
+- 修正 `!` 模式下，tap 模式與自動送出（auto-submit）的語音聽寫在轉錄完成後立刻把你說的話當成 shell 指令執行的問題
+- 修正窄終端機中模型停用（retirement）警告被截斷，以及在高終端機上反覆按 Ctrl+O 後全螢幕畫面頂部一直空白的問題
+- 修正 `claude remote-control` 在背景執行時，終端機或輸出 pipe 消失會當機，並讓電腦一直顯示為在線的問題
+- 修正雲端 session 在 `/compact` 後遺失最後狀態與一行摘要的問題
+- 修正使用 Windows 換行（line endings）的 rules、skills、commands、agents 和 output styles，當 header（paths、name）含有未加引號的冒號或 glob 時，header 被忽略的問題（anthropics/claude-code#80890）
+- 修正 Edit 在處理位元組數為奇數的 UTF-16LE 檔案時，會默默丟掉最後一個位元組的問題：Edit 和 NotebookEdit 現在會拒絕處理這類檔案（anthropics/claude-code#105747）
+- 修正 mod 的 `session.compact` hook 取代自動 compaction 後，spinner 一直停在 "Running SessionStart hooks…" 直到該輪結束的問題（anthropics/claude-code#106462）
+- 修正 teammate 在執行長指令或 MCP 呼叫時，畫面變成空白的問題
+- 修正一次刪除許多互相連結的 task 時，已刪除的 task 又回來的問題
+- 修正在沒有自訂 header 的 server 上，當你把 session 移到背景、而背景 subagent 正在等它的 task 時，遠端 MCP 工具被執行兩次的問題
+- 修正部分「Always allow」規則無法存到設定檔時，桌面 app 和其他 SDK host 沒有收到通知的問題
+- 修正 Google Cloud Agent Platform 上的 Claude Desktop session 沒有憑證時，macOS 會跳出尋找區域網路裝置權限詢問的問題；`GCE_METADATA_HOST` 指定的 server 仍會被使用
+- 修正雲端 session 中，工具呼叫在較晚的權限回應後被跳過時，Claude 回報唯讀 MCP 工具沒有回傳任何內容的問題
+- 修正同時讀取數張超大圖片時記憶體用量偏高的問題
+- 修正 Claude 工作期間輸入的大部分 prompt，在 Claude Code 於送出前就結束時，會從歷史紀錄中遺失的問題
+- 修正對執行中的 workflow agent 傳訊息，會在 workflow 之外啟動它第二個副本的問題
+- Windows：修正 `/desktop` 和 `claude --desktop` 有時啟動了 Claude Desktop 卻沒有顯示視窗的問題
+- 修正 SendMessage 對 agent team 誤導 Claude 的問題：忙碌中的 teammate 或 lead 會在該輪結束時才讀取訊息，而沒有 teammate 的 lead 需要把訊息送給 `main`
+- 修正在 session 之間傳訊息時，部分雲端 session 被列為離線 Remote Control session 的問題
+- 修正服務短暫暫停期間，部分傳給雲端或 Remote Control session 的訊息失敗的問題：Claude Code 現在會最多等一分鐘再重試
+- 修正某些 proxy 後方串流回應以解壓縮錯誤（decompression error）結束的問題
+- 修正在執行某些資安軟體的機器上，Windows 當機的問題
+- 修正 Google Cloud Agent Platform 上，Google Cloud 憑證的可執行檔不存在或被終止時，請求卡住的問題
+- 修正在你回答了新 artifact 的問題後，Claude 還繼續問更多問題（例如要用哪個設計系統）的問題
+- 修正當你啟用的 plugin 都沒有缺漏時，雲端 session 仍警告無法取得 plugin marketplace 的問題
+- 修正設定了 Read deny 規則時，Grep 比對到大量檔案會凍結的問題
+- 修正 gateway 針對圖片或 PDF 的 400 錯誤把整個請求原樣引用回來時會凍結的問題
+- 修正本地、SSH 和 WSL session 中，`/goal` 之後桌面 app 的 Code 分頁看起來像閒置的問題
+- 修正 Claude Desktop 的 Code 分頁在 Claude 閒置時背景指令或 agent 完成，卻要重新載入才會顯示通知的問題
+- 修正 git 摘要把 flag 值或標點符號當成已合併分支的名稱，以及把本來就已合併或關閉的 pull request 又回報為已合併或已關閉的問題
+- 修正 prompt suggestion、`/btw` 和 `/recap` 等背景請求，在 Opus 4.8、Sonnet 5.5 及更新模型上有時會諮詢 advisor 的問題
+- 修正雲端 Cowork session 中，Write、Edit 或 NotebookEdit 以掛載路徑指名已連接資料夾時，卻回報已儲存檔案的問題
+- 修正 Linux 上，指令刪除並重新建立資料夾後，Bash 編輯 diff 漏掉該資料夾內變更的問題
+- 修正 `/autofix-pr` 訊息說要停止雲端 session 的問題：現在改為說要封存（archive）它，而啟動期間按 Esc 會告知它可能已經啟動了
+- 修正 Linux 上，指令在大型 git repo 中刪除、移動或建立大量資料夾時終端機凍結的問題
+- 修正 Linux 大型 git repo 中，sandbox 指令之後出現雙倍停頓的問題
+- 修正在新機器上的第一個 session 中，`/reload-plugins`、`plugin marketplace add` 和大多數背景更新只安裝了 plugin 其中一個選用依賴（optional dependency）的問題
+- 修正兩個 skill 資料夾同名時，plugin skill 名稱在不同 session 間會執行不同 skill 的問題，並新增 `/plugin` 警告來列出這些資料夾
+- 修正送給模型的工具描述（例如 Bash 的 auto mode 文字）在模式或設定變更後沒有更新的問題；現在會在主對話 compaction 時和 `/clear` 時重新整理
+- 修正 Code Mode 中，程式碼發出大量帶有大型 MCP 結果或指令輸出的呼叫時，執行期間與結束後記憶體用量偏高的問題
+- 修正 app 中內部文字外洩的問題，發生在有多個背景指令時重啟後、turn 失敗後，以及透過 Remote Control 啟動 skill 時
+- 修正以 `aws login` 登入的 Bedrock session，在 token 更新後又重跑 `awsAuthRefresh` 或回報 session 已過期的問題
+- Self-hosted runner：修正長時間執行的行程中，session token 更新後 `git fetch` 和 `git push` 失敗的問題；wrapper 必須暴露 token 檔案所在的資料夾，而不是副本或單一檔案的掛載
+- 修正 `/code-review` 或其他具名 subagent 執行後，單獨輸入 `@` 會隱藏檔案建議的問題；輸入第一個字母即可補全 subagent 名稱
+- 修正 ctrl+r 歷史搜尋在遇到分解式重音符號（decomposed accents）、假名或韓文字母（Hangul）時漏掉文字的問題，例如 macOS 檔名
+- 修正全螢幕模式下，許多長工具結果同時收合（例如關閉 verbose 輸出後）會當機的問題
+- 修正開了多個面板時，ctrl+x tab 會切換到隱藏面板，而不是聚焦畫面上那個面板的問題
+- 修正 session 擱置、釋放或丟棄來自其他 session 或 script 的訊息時，`claude remote-control` 在終端機中什麼都不顯示的問題
+- 修正 SDK host 自己的 ConfigChange hook 已允許某次編輯時，host 儲存設定卻覆蓋掉同一設定檔剛做的編輯的問題
+- 修正設定檔連結到非常大且忙碌的資料夾（例如 Nix 或 home-manager 下的 `/nix/store`）時，閒置 session CPU 使用率偏高的問題
+- 修正卡在你啟動檔（start-up files）中的 shell 在 Claude Code 結束後仍留在 macOS 和 Linux 上，常常吃滿一顆 CPU 核心的問題
+- 修正被已完成的 task 喚醒的閒置背景 session 從未被回收，導致其行程跑了好幾天的問題
+- 修正 `claude remote-control` 在內容沒變時，仍每秒把整個狀態區塊寫進 log 檔或 systemd journal 的問題
+- 修正 mod 在長文字或另一個 `Code` 區塊旁邊繪製 `Code` 區塊時當機或凍結的問題
+- 修正 mod 在時限內繪製並回應時（100 ms；prompt 文字為 16 ms）出現閃爍的問題：包括空白列、spinner 或 turn 摘要、已完成的工具列顯示為執行中，以及 prompt 文字沒有顏色
+- 修正停留在前景的 `$BROWSER` 在十分鐘後或 Claude Code 結束時被關閉的問題
+- 修正回覆在 code fence 之後還有更多區塊時，mod 的 `CodeBlock` 繪製遺失到 scrollback，或已送出的 prompt 一直隱藏的問題
+- 修正 mod 的 `$.agent.spawn` 上的 `cwd` 被忽略的問題：subagent 現在會在該資料夾中執行，否則會附上原因拒絕該次 spawn
+- 改善 Bash 指令在超大型 git repo 中等待 Bash 編輯 diff 的時間；連續失敗 8 次且沒有快速成功後，該 session 就不再在該處嘗試
+- 改善 macOS 拒絕啟動 Claude Code sandbox 並出現 `sandbox_apply: Operation not permitted` 時的錯誤訊息：現在會指出可能原因是另一個 sandbox
+- 改善終端機 session、載入 mod 的 session，以及最近 session 很多的機器上 `/usage` 的記憶體用量
+- 改善螢幕閱讀器模式與關閉語法醒目標示（syntax highlighting）時顯示超長 diff 的情況，之前可能凍結數秒並用掉大量記憶體
+- Windows：改善慢機器上 PowerShell 指令執行前的等待時間，以及多數 command hook 在 Git Bash 下的啟動速度
+- 改善在有設定大量 hook 的長 session 中，工具呼叫期間的輸入回應速度
+- Windows：改善圖片貼上的速度
+- 改善背景 session 的啟動失敗訊息：`daemon.log` 現在在 macOS 和 Linux 上會顯示錯誤的開頭，macOS 的資料夾存取被拒時會指向「隱私權與安全性」
+- 改善在慢速磁碟上，Bash 指令寫入大量檔案並接受權限檢查時（auto mode 也包括在內），按鍵、Esc 和 Ctrl+C 的回應速度
+- 改善計算檔案 diff 的速度，大幅重寫的情況尤其明顯
+- 改善 API 因圖片大小而拒絕並列出圖片時的復原：只會移除那些圖片，且之後的 turn 中它們仍保持移除
+- Windows：改善 git plugin marketplace 的新增與更新：當其他程式正在使用剛下載的檔案時，現在會重試
+- 改善 Artifact 工具的資產上傳，現在可接受最大 32 MiB 的檔案，原本為 20 MiB
+- 改善 Amazon Bedrock 的 "model identifier is invalid" 錯誤：當 Claude Code 無法確認 `eu.` 這類 region 前綴時，現在會明說並告知如何修正
+- 改善 `claude plugin validate`，現在會列出 mod 在 `$.command.register`、`$.tool.register` 和 `$.agent.register` 呼叫中所拼出的名稱
+- 改善 `/diff`，當它的詢問按鈕沒有附上檔案時會明確告知
+- 改善載入 mod 時的速度：matcher 不符的 hook 不再拖慢它不適用的呼叫、列和請求
+- 改善載入 mod 時的打字速度：matcher 不符的 `prompt.edit` 或 `prompt.autocomplete` hook 不再拖慢它不適用的按鍵
+- 改善 mod 在啟動時與 `claude plugin validate` 中的載入速度
+- 改善帶有大量 `tool.call` matcher 的 mod 在 `claude plugin validate` 和編輯器中的型別檢查速度
+- 改善 `claude plugin validate`：現在會列出 `ui.key` hook 可能攔截 prompt 輸入框中 Enter 的 mod
+- 改善 mod 中的 `$.session.authorize()`：已儲存的 claude.ai 登入之 handle 在登入更新後仍可繼續使用
+- 改善 `ui.offer`：mod 現在也可以拒絕顯示「Your issue has been closed」通知
+- 變更：SDK session 現在會在 host 消失且沒有 subagent 執行時，結束背景指令、monitor 和 wakeup；`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` 可選擇不啟用；stream-json 新增 `keep_alive` 行
+- 變更：`--allowedTools` 和 `--tools` 遇到以多個值給定的某些清單時，會中止啟動；請把清單放在同一個值裡，例如 `--allowedTools "Read,Edit,Write"`
+- 變更 compaction：上傳的檔案、下載內容和已儲存的工具結果在之後不再重新附上；Claude 需要時可以再讀取
+- 變更 Code Mode，現在在開啟 OpenTelemetry tracing 的 session 中也可使用；其程式碼發出的每個工具呼叫都會有各自的 span
+- 變更 Team 和 Enterprise 方案上的 `/team-onboarding`，只在使用你 claude.ai 登入的 session 中提供團隊分享
+- 變更 You should know plugin：先前 session 的主題可能以不同說法再次出現，但完全重複的內容仍會被丟棄
+- Self-hosted runner：變更在某些 Linux 主機上超過時間限制的 `SessionEnd` hook，現在也會結束它啟動的背景程式；請在時限內完成，或改用 post-session hook
+- macOS：變更 Claude 的 `find` 和 `grep`，以及桌面 app Code 分頁中的 Grep 和 Glob，從 `~/Library/Containers` 和 `~/Library/Group Containers` 的上層搜尋時會略過這兩個資料夾
+- 變更 WSL 上的 `claude mcp add-from-claude-desktop`：值看起來像 Windows 路徑或使用未設定變數的 server 會被略過並點名，也會說明從哪個設定檔匯入
+- 變更終端機進度條（現在跟隨分頁的忙碌狀態）、`/radio`、spinner 提示，以及分頁標題的忙碌標記，把它們移入可在 `/plugin` 中關閉的內建 plugin
+- 變更 `/stickers`、`/radio`、內建的 spinner 提示與用詞、範例 prompt，以及分頁標題的標記，現在需要其內建 plugin 在執行中；`spinnerTipsOverride` 的提示和 `spinnerVerbs` 仍會顯示
+- 變更當指令的內建 plugin 被關閉或未執行時的訊息，改為使用 `/plugin` 所列的 plugin 名稱
+- 變更 `/compact` 的輸出，現在會經由 `compaction` 這個 door 到達 `session.append`；這會破壞那些在 `command` door 上比對 `/compact` 輸出的 mod
+- 變更 `prompt.attachment` hook：resume 時會重用 hook 先前對附件的改寫或排除，不再重新詢問，除非有新的 mod 掛上該 hook 或呼叫了 `$.ui.invalidate('prompt.attachment')`
+- 變更 spinner 與 turn 結束用詞，改為可在 `/plugin` 中關閉的內建 mod
+- 變更內建的 verbs mod，現在也會在 `-p`、SDK、Desktop 和 IDE extension 中執行；關閉它現在也會套用到從 VS Code 匯出的對話
+- 變更指令回應，只會標明寫出該回應的那個 plugin
+- [VSCode] 新增 `claudeCode.newLook` 設定，可試用面板的新外觀；重新載入後生效
+- [VSCode] 當 fallback 模型回答時，在對話中加上提示
+- [VSCode] 當 Claude 覆寫編輯器無法顯示的檔案時，在 diff 分頁和權限提示中加上說明
+- [VSCode] 當 MCP server 要求面板無法顯示的輸入、而該要求原本被默默拒絕時，新增通知
+- [VSCode] 為來自其他 session 的擱置訊息新增 Deny、Deliver 和 Always deliver 按鈕
+- [VSCode] 當 Claude apps gateway 不再接受你的 session 時，錯誤訊息中新增 Sign in 連結
+- [VSCode] 修正 "Resolve in Terminal"：對螢幕閱讀器使用者，會以螢幕閱讀器模式開啟 Claude Code 並把鍵盤焦點放在終端機，且開啟中的通知不再遮住它的選項
+- [VSCode] 修正 "Sign in again" 在登出尚未完成時就開啟登入畫面，可能把新的登入移除的問題
+- [VSCode] 修正 agent 的檔案不見時其 transcript 什麼都不顯示，以及 agent 在一次回覆中發出多個呼叫時遺失工具呼叫與結果的問題
+- [VSCode] 修正編輯器在面板首次載入時被關閉，導致面板一直沒有樣式的問題
+- [VSCode] 修正以下問題：點擊對話框旁邊會丟掉已輸入的文字、在 diff 對話框的 Find 框或選單中按 Escape 會整個關掉，以及在多數對話框後方貼上或在輸入前 undo，會改動訊息草稿
+- [VSCode] 修正移除手寫權限規則（例如 `Bash(*)`）時出現 "rule not found" 的問題
+- [VSCode] 修正 MCP servers 對話框在 Claude 剛啟動時開啟會漏掉 claude.ai connector，以及載入較慢後會從編輯器搶走鍵盤的問題
+- [VSCode] 修正當你、hook 或 plugin 在指令執行前改了該呼叫時，指令列沒有任何提示的問題
+- [VSCode] 修正 Account & Usage 對 auth token 顯示 "Anthropic Console" 的問題
+- [VSCode] 修正 Claude 沒有寫計畫時，計畫卡片仍問 "Accept this plan?" 的問題
+- [VSCode] 修正 rewind 或 fork session 時書籤遺失的問題
+- [VSCode] 修正遠端視窗中，背景終端機的 `@terminal` mention 沒有送出任何輸出的問題
+- [VSCode] 修正在沒有開啟瀏覽器的情況下開啟 Claude in Chrome 時，瀏覽器橫幅卻顯示 "Browser connected" 的問題
+- [VSCode] 修正縮放、開啟選單、回答 No 或展開收合的工具呼叫後，對話移動或停在結尾之前、被訊息框或權限提示擋住的問題
+- [VSCode] 修正送出失敗時回饋報告遺失，以及儲存失敗時 sandbox 樣式被清掉的問題
+- [VSCode] 修正登入畫面的啟動錯誤閃爍、顯示兩次、登入後仍留著的問題，並讓這些錯誤會被螢幕閱讀器朗讀
+- [VSCode] 修正 `/focus` 回答說無法使用，以及 slash 指令清單顯示內部指令、把 `/usage-credits` 排在 `/usage` 前面的問題
+- [VSCode] 修正重新載入視窗後，待處理編輯的 diff 分頁一直是錯誤頁面的問題
+- [VSCode] 修正工具呼叫的輸入型別錯誤時，顯示 "Something went wrong" 而不是失敗列，以及從 agent 卡片讓面板當機的問題
+- [VSCode] 修正 plugin 的 pane 與彈出視窗：狀態列每次更新都換位置、按下的控制項消失後新的 pane 開在它後方，以及高的彈出視窗開啟時越過標題
+- [VSCode] 修正訊息框：麥克風按鈕忽略 Enter 和 Space、指令的參數提示在按 Tab 後消失，以及空檔案被默默略過沒有通知
+- [VSCode] 修正 Linux 上的 Orca 螢幕閱讀器對超過 1,000 字元的回覆與錯誤保持沉默的問題
+- [VSCode] 修正 agent map：卡片把先前執行的報告顯示成停止原因、原始 JSON 或原始 tag，以及列在開啟時重新排序；並新增 Claude Code 對 sub-agent 報告的註記
+- [VSCode] 修正在 VS Code 中開啟的雲端 session，把先前的 API 錯誤當成 Claude 自己的回覆重複給 Claude 的問題
+- [VSCode] 修正在遠端視窗中切回 Claude 分頁後，訊息框沒有取得鍵盤焦點的問題
+- [VSCode] 修正在連線緩慢時開啟視窗而被登出的其中一個原因：登入更新現在最多有 25 秒可完成
+- [VSCode] 修正 auto mode 下背景 agent 的訊息開頭是給 Claude 看的文字，而不是它的報告的問題
+- [VSCode] 修正編輯器花 10 到 30 秒才回應時，在編輯的權限提示按 Yes 會丟掉 diff 分頁中所做變更的問題
+- [VSCode] 修正沒有間隔的 `/loop`，在視窗開著而 session 停止或重啟時無聲結束的問題：聊天現在會說明，並告知如何重新啟動
+- [VSCode] 修正從沒有語言標示的程式碼區塊複製 svn 或 diff -u patch 時，會丟掉最後一個換行，導致 git apply 拒絕它的問題
+- [VSCode] 修正 Use Terminal 設定已開啟時，仍顯示建議切換到終端機的橫幅的問題
+- [VSCode] 修正 Accept 和 Reject Proposed Changes 的快捷鍵在 `args` 欄位為空時沒有作用的問題
+- [VSCode] 修正聊天列顯示錯誤文字的問題：Grep 和 Glob 的計數、停止後的 "Thinking..."、重新開啟時的 "No response requested."、Windows 上的完整路徑，以及 slash 指令輸出中的色碼
+- [VSCode] 修正 settings.json 中的 `model` 不是字串時，面板顯示 "Something went wrong" 的問題
+- [VSCode] 修正 MCP servers 對話框在 server 於約一分鐘內連線成功或失敗時，仍停在 "Connecting…" 直到重新開啟的問題
+- [VSCode] 修正 `/plugin` 執行了 `/plugin-authoring` skill，而不是開啟 Manage plugins 的問題
+- [VSCode] 修正 Modes 選單與 auto mode 卡片在窄或矮的面板中被截斷，以及 Claude 的長問題開啟時已捲過前幾行的問題
+- [VSCode] 修正在確切檔名存在時，聊天連結卻開啟名稱相近的檔案，以及 CRLF 換行的檔案中，多行編輯的連結開在檔案頂端的問題
+- [VSCode] 修正大多數聊天中，每次大型編輯都讓聊天面板凍結約 5 秒的問題；非常大的 diff 現在可能會把整行顯示為已變更
+- [VSCode] 修正 Claude 還在啟動時連續選了兩個模型，第一則訊息卻用第一個模型執行的問題
+- [VSCode] 修正在 VS Code 視窗位於背景時完成的回覆沒有未讀標記的問題
+- [VSCode] 修正 session 清單在重新載入視窗前，漏掉在 Claude Desktop 或終端機中啟動的 session 的問題
+- [VSCode] 修正共用同一個聊天標題的 Claude 分頁在 Restart Extensions 後不會重新開啟的問題；從下次更新起生效
+- [VSCode] 修正從面板登入後缺少 Learn Claude Code 檢查清單、其彈出視窗在窄側邊欄被截斷，以及部分步驟要重新載入視窗才會打勾的問題
+- [VSCode] 修正 Option+Enter（Alt+Enter）送出了訊息而不是換行的問題
+- [VSCode] 修正 teleport 的 session：取消 teleport 後沒有提供分支、checkout 或手動切換後分支通知又出現、標題遺失，以及檔案連結沒有開啟本地檔案
+- [VSCode] 修正 Claude in Chrome 無法連線，或其安裝通知一直沒回應時，含有 `@browser` 的訊息遺失的問題
+- [VSCode] 修正儲存 plugin 選項後關閉 Manage plugins，重啟通知消失的問題
+- [VSCode] 修正在開啟 GitHub Copilot Chat 且關閉 OpenTelemetry 匯出的新聊天中，或 extension 把變數設成相同值時，Claude Code 重啟並重跑 SessionStart hook 的問題
+- [VSCode] 修正某些新開啟的面板忽略權限提示上的早期點擊，且只每秒更新一次的問題
+- [VSCode] 修正 Claude 工作中時，`/model` 無聲無息就關掉模型選擇器的問題
+- [VSCode] 修正重複點擊造成取代或移除的問題：第二個 plugin 被解除安裝、MCP server 被停用、程式碼 rewind 或移除被確認，或樣式檔被取代
+- [VSCode] 修正在回覆期間切換模型後，模型按鈕又顯示舊模型的問題
+- [VSCode] 修正立刻儲存提議的 diff 時，四個以上游標處的最後一個字母或貼上內容遺失的問題
+- [VSCode] 修正聊天中的 Select All 與 Copy 什麼都沒複製的問題
+- [VSCode] 修正點擊 Send 或 Stop 按鈕後輸入遺失，或停掉執行中那一輪的問題
+- [VSCode] 修正語音聽寫錯誤在輸入或送出後仍停在訊息框上方，且沒有被螢幕閱讀器朗讀的問題
+- [VSCode] 修正 shell 輸出和工具錯誤把波斯語、烏爾都語、印地語、孟加拉語、僧伽羅語、高棉語、寮語等語言用來塑形或分隔單字的不可見字元逐一拼出來的問題
+- [VSCode] 修正聊天仍在載入時送出的 prompt 從聊天中消失的問題
+- [VSCode] 修正在 Claude 仍在回覆時移動面板、把分頁移到新視窗或執行 Reload Webviews 後，聊天中少了部分回覆的問題
+- [VSCode] 改善安裝大量 skill 與指令時，Slash commands 篩選框的打字速度
+- [VSCode] 改善可用 plugin 很多時，開啟與搜尋 Manage plugins 的速度
+- [VSCode] 改善 plugin 重繪時長對話的效能
+- [VSCode] 改善複製含數學式的長對話的速度
+- [VSCode] 改善整個面板的螢幕閱讀器支援：權限卡片、session 清單、附件、plugin、agent map、對話框與選單現在都有名稱、標題與朗讀提示
+- [VSCode] 改善從 Cloud 分頁開啟 session：Remote Control session 會有標示、被拒絕的開啟會說明原因，開啟失敗時會連到 claude.ai
+- [VSCode] 改善開啟第一個聊天的時間：先前慢速的 shell profile 會拖住最近的聊天，現在 profile 會在視窗啟動時就執行，即使你沒有開啟 Claude
+- [VSCode] 改善速度與記憶體用量：在 git repo 中重新開啟的 session 回應更快、開著多個聊天時打字與選取依然順暢，並釋放已關閉的 diff
+- [VSCode] 改善還原有大量 compaction 的超長 session 時的記憶體用量，之前可能讓 extension host 記憶體耗盡
+- [VSCode] 變更 Cloud session 清單，只要新 teleport 的 session 在本地的副本還在，就持續隱藏它
+- [VSCode] 變更 `vscode://anthropic.claude-code/open` 連結，會拒絕超過 5,000 字元的 prompt
+- [VSCode] 變更輸出 log，只在 log level 為 Debug 時才顯示 Claude Code 啟動後的 debug 行
+
 ## 2.1.332
 - 新增來自 MCP server 的 skills（beta）。它們在 `/` 選單中會顯示為 `server:skill`，其他 skills 維持原名
 - 新增 `PreSkillShellCommand` hook 事件，可在 skill 或指令載入時拒絕其內嵌的 shell 指令；在 2.1.331 及更舊版本中，若設定檔裡寫了這個事件，啟動時會跳出對話框
