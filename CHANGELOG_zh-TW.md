@@ -2,6 +2,133 @@
 
 > 此文件由 AI 自動翻譯，僅供參考。原文請見 [CHANGELOG.md](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)
 
+## 2.1.335
+- 新增 `claude mcp add --web`，可以直接從終端機把遠端 MCP server 加成 claude.ai connector（付費方案適用）
+- 新增 `/model`、`/effort`、`/mcp`、`/advisor`、`/tui` 和 `/color` 參數的 Tab 自動補全；在這些指令以及 `/plugin`、`/config` 選單中，按 Enter 會執行你輸入的內容，除非你有用方向鍵選到某一列
+- 新增點擊檢視（click to view）：在 VS Code 以外的全螢幕模式下，位於 git repository 內且視窗寬度達 110 欄以上時，點擊回覆或工具列中的檔案路徑，就能在聊天旁邊看到該檔案，並跳到指定的行
+- 新增支援雲端 session 載入 repository 內 `.claude/skills` 裡的 plugin 與 mod；如果 hook 用 `../` 跳出所屬 plugin 的資料夾，在雲端會失敗，還可能擋下 shell 指令
+- 新增從 `/login` 透過身分提供者（identity provider）完成組織 gateway 登入的方式，適用於 SSH 連線或沒有顯示器的 Linux 環境
+- Linux：Linux 桌面環境新增 `/desktop` 和 `claude --desktop`
+- 新增 `/claude-api harness-audit`，用來找出為舊模型寫的 agent harness 程式碼（迴圈上限、sub-agent、context 管理、注入的提醒、session 啟動程式碼），並以 diff 形式提出修正建議
+- 新增支援 mod 在 `session.start` hook 內呼叫 `on()`，讓 hook 可以根據 fetch 或 MCP 呼叫的結果來註冊
+- `session.stop` mod 事件新增 `source` 和 `via`，說明是誰送出 Stop 以及透過什麼方式送達
+- `claude plugin list --json` 新增 `requiredByOrganization`，標示組織強制要求的 plugin
+- 新增 `Interrupt` hook 事件，在回合被中斷時觸發，並說明是人、其他 session 還是系統中斷的
+- 新增 `/access`，可查看你的 claude.ai 帳號加入了哪些驗證計畫，例如 Cyber Verification Program
+- Windows：新增 `disableWindowsBashCommandSplit` managed setting：在 Pro 和 Max 方案上設為 `true` 時，Bash 指令會保持在同一個引數內，以配合比對命令列的工具；太長的指令可能會失敗（需 v2.1.319 或更新版本）
+- 修正在雲端 session 中執行 `/model` 後，Claude 行動版 app 的模型按鈕仍顯示舊模型的問題
+- 修正 self-hosted runner 在服務已將 session 封存或收回後，仍把該 session 回報為失敗的問題；現在 post-session hook 通常會收到 `completed` 或 `interrupted`
+- 修正 `/schedule` 沒有列出組織的 self-hosted 環境，以及在可用 self-hosted 環境的情況下卻建立雲端環境的問題
+- 修正圖表讀錯某些儲存格的問題：`(7` 被畫成負數、`$1.2bn` 少了倍數、`1e-400` 和格式錯誤的時間長度被當成零，以及沒有標題列的表格遺失第一列
+- 修正 `claude -p` 被 SIGTERM 中止時，執行中指令的結果沒有寫進 session transcript 的問題
+- 修正 TaskUpdate 在另一個 task 不存在時，仍回報已新增相依關係的問題
+- 修正同時啟動多個 worktree 隔離的 agent 時，偶爾出現 "failed to read commondir" 失敗的問題
+- 修正 managed settings 中的 `forceLoginOrgUUID` 在 ID 以大寫書寫時，會拒絕自己組織的問題
+- 修正 Artifact 工具在 Claude 無法讀取從其他組織分享的 artifact 所儲存的資料時，錯怪擁有者組織的問題
+- 修正 Artifact 工具在還原頁面遺失的原始檔後，下次發佈時會丟掉你對多數頁面內建樣式或 body tag 所做編輯的問題
+- 修正程式碼顯示問題：語法醒目提示（syntax highlighting）在某些 CSS template literal 中會在 `${` 前斷行，以及行內程式碼在 `~` 緊接反引號之後會失去格式或變成連結
+- 修正 macOS sandbox 中，zsh 指令的每個背景工作都會印出 "nice(5) failed: operation not permitted" 的問題
+- 修正在權限提示處停下的回覆，會在雲端、self-hosted runner 或 Remote Control session 重啟後再次執行的問題
+- 修正背景服務停止後，`claude stop` 和 `claude rm` 有時會沒有輸出也沒有作用就直接結束的問題
+- 修正 Claude Code 路徑含有非 ASCII 字元時，Windows 上 Claude in Chrome 無法連線的問題
+- 修正 `/insights` 的報告 URL 在 Windows 上或路徑含空格時打不開的問題
+- 修正 Windows 上 `/setup-vertex` 精靈找不到以 `~\keys\key.json` 指定的 service account key 的問題
+- 修正 `/terminal-setup` 拒絕更新含有結尾逗號（trailing comma）的 VS Code `settings.json` 的問題
+- 修正 `/import` 會毀掉非 UTF-8 編碼的既有 `CLAUDE.md` 的問題
+- 修正在會為拖放路徑加引號的終端機中，拖入檔名含有單引號（apostrophe）的圖片時，會貼上路徑而不是附加圖片的問題
+- 修正沒有安裝編輯器時，`/keybindings` 和 `/plan open` 仍回報檔案已開啟、Ctrl+G 也沒有反應的問題
+- 修正磁碟回傳 I/O 錯誤或逾時時，`~/.claude.json` 在啟動時被預設設定覆蓋的問題
+- 修正 gateway 對其中一個模型回傳 `"display_name": null` 時，`/model` 完全不列出 gateway 模型的問題
+- 修正 `claude --resume <name>` 和 `/resume <name>` 找不到名稱含零寬字元（zero-width characters）的 session 的問題，例如波斯語、印地語的字詞和部分 emoji
+- 修正 MCP 表單在選填文字欄位填入後又清空時，無法送出的問題
+- 修正 `/config` 在「Show tips」或「Reduce motion」無法儲存時，沒有告知使用者的問題
+- 修正 `claude plugin list` 和 VS Code 的 Manage plugins 對由 managed settings 決定的 plugin 顯示錯誤開關狀態的問題
+- 修正 IDE extension 和 Desktop app 中的訊息，會因 plugin 未回應的提問或正在等待回答的窗格而卡上最多一分鐘的問題
+- 修正在請求失敗並重啟後，已重試或編輯過的訊息又回到雲端 session context 的問題
+- 修正在 git 的 `diff.suppressBlankEmpty` 開啟時，`/diff` 漏掉空白行且行號錯誤的問題
+- 修正在 git 的 `color.ui` 設為 `always` 時，Claude 在對話開頭看到的 git status 含有終端機色碼的問題
+- 修正雲端和 Remote Control session 中，新增與刪除的行數統計漏掉以 `++` 或 `--` 開頭的變更行的問題
+- 修正 API endpoint 拒絕 tool search 之後，`/context` 仍把 MCP 工具列為 deferred 的問題
+- 修正 `/code-review` 在未指定目標時，如果 repo 中只有未被已提交變更碰到的資料夾才有 REVIEW.md，會印出 "REVIEW.md wasn't followed" 的問題
+- 修正按下 Esc 時剛好有訊息在排隊，`/rewind` 會漏掉被停止的 `context: fork` skill 那一列，導致它的編輯被算到前一個 prompt 底下的問題
+- 修正在專案設定中指定的 Haiku、Sonnet 或 Opus subagent 模型，在 Claude Desktop 的 Code 分頁沒有生效的問題
+- 修正 Stop 後留下開啟的 MCP 表單，或接受 MCP 連結之後，Remote Control 仍把 session 顯示為等待輸入的問題
+- 修正在恢復已壓縮（compacted）的 session 後，`/design-sync` 和 artifact 更新會覆蓋同事較新編輯的問題
+- 修正 `claude plugin marketplace add --claudeai` 在首次登入後，要等到啟動過兩個 session 才不會被拒絕的問題
+- 修正雲端和 Remote Control session 在喚醒或重啟時會忘記 focus view 的問題
+- 修正恢復的 session（包含在 VS Code 中）對已過期或自行結束的 Monitor，顯示 "Background shell command didn't finish" 的問題
+- 修正使用五分鐘 OAuth access token 的 MCP server 每次請求前都會重新整理 token 的問題；現在短效 token 會使用其壽命的一半
+- 修正在 macOS 上，當 `NODE_EXTRA_CA_CERTS` 中的憑證含有空白行時，sandbox 內的 `git` 對所有 HTTPS 主機都失敗的問題
+- 修正在 worktree 離開提問中選擇 Remove，會刪掉提問開啟期間產生的檔案或 commit（但提問當時顯示沒有任何變更）的問題
+- 修正在 macOS 上授予 Accessibility 權限後，computer use 會拒絕「Try again」，直到重啟 Claude Code 才恢復的問題
+- 修正用 `gh api` 開啟或合併的 pull request，在 transcript 中沒有被辨識為 pull request 的問題
+- 修正 `/background` 會把自己的指令留在對話中，讓背景 session 接著繼續的問題
+- 修正背景 agent 在不儲存 transcript 的 session 中被喚醒時，會遺失任務的問題
+- Mods：修正全螢幕以外的模式下 toast 會把警告擠出通知列、`placement: "full"` 的窗格在長時間等待後才停靠，以及沒有面板時 ctrl+x ctrl+a 卻顯示 "plugin panel hidden" 的問題
+- 修正 `/design-sync` 在組織外的人也能編輯的大型設計系統上，停在 "no design system" 的問題
+- 修正一次性的 auto-compact 提示會開在歷史搜尋或選單上方的問題
+- 修正在 macOS 上，若 Claude 啟動時終端機在最前面，computer use 在一個回合結束後會讓終端機留在 Claude 所用 app 後方的問題
+- 修正在閒置的終端機中執行 `/exit` 時，會隱藏另一個終端機在該 session 恢復後所做回合的問題
+- 修正在新 session 中執行 `/exit` 會留下一段空對話，讓 `--continue` 打開的問題
+- Windows：修正傳給 Git Bash 的長 Bash 指令被截斷的問題：現在會完整送達，或是被拒絕並附上訊息（適用於 Pro 和 Max 方案）
+- 改進 `/claude-api prompt-audit`：現在會標出過於寬泛的「先問再做」規則、一律委派（always-delegate）的指示，以及「把先前的回答視為已完成」這類語句，並保留模型需要的提早停止（stop-early）指引
+- 改進 "Autocompact is thrashing" 錯誤訊息：當 CLAUDE.md 等指令檔佔用的 context 比其他任何東西都多時，會點名這些檔案
+- 改進螢幕閱讀器下的 `/usage`：每個限額的百分比現在只會唸一次，而不是兩次
+- 改進宿主 app 已斷線的 session：Claude 會被告知該 app 的工具無法執行，因此會直接繼續往下做，不再逐一重試
+- Windows：改進對 Claude 說明 Git Bash 路徑與失敗指令的內容，以及工作資料夾的追蹤（適用於 Pro 和 Max 方案）
+- 更新 macOS 上的 computer use 以採用較新的安全規則，因此更多動作會被拒絕，更多 app 的存取權限也會降低
+- 更新 `/claude-api managed-agents-onboard` 的 Bug hunter 範本，最多同時執行 20 個 agent，與 Claude Console 一致
+- 更新 `/claude-api` skill，加入 SDK 的錯誤碼與串流錯誤（stream errors），簡化重試（retry）指引，並修正其中 rate limit header 名稱與 C# 例外類別
+- 變更：在 Anthropic Enterprise Admin Console 管理的組織中，當「Allow local MCP servers」關閉時，Claude Code 會停止本機 MCP server，除非管理員的允許清單（allowlist）有列出它們
+- 變更：當組織只是啟用某個 plugin 時，不再顯示 managed settings 核准對話框
+- 變更 computer use 的核准：在 2 小時沒有使用 computer use 後結束（剪貼簿與系統快捷鍵為 30 分鐘），核准後一律在 24 小時後結束
+- 變更在 macOS 上於 `/mcp` 開啟 computer use 的流程：會先跳出附帶警告的對話框詢問；已經開啟的人不會被詢問
+- 變更：Claude Code 現在會把 ssh.bitbucket.org 視為 Bitbucket Cloud：session 會以 bitbucket.org 作為來源，`--teleport` 會比對這些來源，OpenTelemetry 的 repository 屬性也會回報 bitbucket.org
+- Self-hosted runner：變更 `--git-ssh-rewrite ssh.bitbucket.org`，使其也涵蓋 bitbucket.org 來源，因此它的 key 需要有這些 repository 的存取權；請在使用者的 CLI 更新前先更新 runner
+- 變更 `ssh.bitbucket.org` 和 `altssh.bitbucket.org` 來源的傳送方式：如果 self-hosted runner 的 `--git-ssh-rewrite` 只列出這些主機，請在使用者的 CLI 更新前先更新 runner，否則會改走 https 進行 clone
+- 變更 Amazon Bedrock (Mantle) 與 Claude Platform on AWS 上終端機 session 的 subagent 進度摘要，改為根據簡短筆記撰寫，大幅減少 token 用量
+- 變更 Read 的 PDF 頁面圖片：hook 和腳本應該在該次呼叫以及它等待的 `PostToolUse` hook 執行期間讀取，不要事後再讀
+- 變更 `/status` 的 Telemetry 列，改為顯示 session 設定要送往組織 collector 的內容，因為它無法得知資料是否真的送達
+- 變更在終端機中不帶 server 名稱執行 `/mcp enable` 和 `/mcp disable` 的行為：現在會開啟 MCP 畫面；輸入 `all` 可變更所有 server
+- 變更 Bedrock 和 Mantle 的請求：當主模型其實就是以另一種寫法表示的小型快速模型時，改用你的主要 AWS region，而不是 `ANTHROPIC_SMALL_FAST_MODEL_AWS_REGION`
+- 變更在無頭模式（headless）首次啟動（`-p`、Agent SDK）期間取得的 plugin：可能要等到下次啟動或 SDK reload 後才會載入
+- [VSCode] 新增：在新版外觀（new look）中，若回覆因模型無法使用而失敗，其下方會出現「Switch model」按鈕
+- [VSCode] 新增 `claudeCode.openSessionsInActiveGroup` 設定，可讓從 session 清單開啟的 session 在目前的編輯器群組開啟，而不是開新的群組
+- [VSCode] 在「Something went wrong」頁面新增「Reload window」按鈕
+- [VSCode] 修正在拒絕重新命名的資料夾中，儲存被中斷時，macOS 和 Windows 上 `~/.claude/settings.json` 被留成空檔的問題
+- [VSCode] 修正 plugin 安裝與更新時的錯誤訊息：名稱含 "network" 或 npm 表示不存在的套件，會被誤報為無法連到來源；git 斷線時則顯示一般錯誤
+- [VSCode] 修正在拒絕單一建議變更時，若該變更是把一個 emoji 換成另一個，會留下亂碼字元的問題
+- [VSCode] 修正在 Windows 上，Claude 工作中移動面板或執行 Reload Webviews 後，聊天畫面只顯示「Loading…」約 7 秒的問題
+- [VSCode] 修正經常重繪的 plugin：按鈕點擊被忽略，以及長對話越用越慢的問題
+- [VSCode] 修正新版外觀中，權限提示的 Yes 按鈕在某些情況下點了沒反應的問題
+- [VSCode] 修正新版外觀中，關閉 agent 的 transcript 或背景指令輸出後輸入內容遺失，以及計畫卡片的提示在 Escape 實際上是送出你的意見時卻寫著「Esc to cancel」的問題
+- [VSCode] 修正回覆含有非常深層巢狀引用或清單時，面板崩潰的問題
+- [VSCode] 修正指令結束後，聊天畫面有時不再跟隨新輸出的問題
+- [VSCode] 修正 Cloud 分頁：開啟的資料夾不是其第一個 repository 時，含多個 repository 的 session 不見，以及已封存的 session 看起來像是仍在運作；現在它們會出現在 Archived sessions 底下
+- [VSCode] 修正 session 從 400K auto-compact 視窗回到 1M 後，context 用量指示器顯示已滿的問題
+- [VSCode] 修正在其他分頁或視窗選好模式後，或 Claude 沒有在執行時，新 session 以先前的權限模式啟動的問題
+- [VSCode] 修正語音聽寫（voice dictation）會漏掉你停止或按下 Send 之前最後幾個字的問題
+- [VSCode] 修正在 Windows 上，聊天被關閉或視窗在回合之間重新載入後，大多數背景工作（例如 dev server）仍繼續執行的問題
+- [VSCode] 修正在訊息框輸入 `@t` 或 `@te` 時，瀏覽器分頁被列在檔案上方的問題
+- [VSCode] 修正設定檔損毀的警告被用量與錯誤橫幅取代的問題，並在警告中新增「Open file」連結
+- [VSCode] 修正 `/memory` 無法導向 CLAUDE.md 檔案的問題：Memory 對話框現在有 Instructions 列，Context usage 也不再指向已移除的 `/agents`
+- [VSCode] 修正在新版外觀中，於選擇模型或模式之後（每個新分頁或重新載入後），第一個韓文、日文或中文詞被打亂的問題；請點一下訊息框再於其中輸入
+- [VSCode] 修正新版外觀中，窄面板內 Effort 標籤會在單字中間斷開的問題
+- [VSCode] 修正當 plugin 自身名稱與其 marketplace 列出的名稱不同時，Manage plugins 把執行中的 MCP server 顯示為未載入的問題
+- [VSCode] 修正權限請求出現時，Account & usage 對話框消失的問題
+- [VSCode] 改進 session 清單：現在可以把 session 拖放到群組的任何位置，而不只是標題列；View details 會在該處開啟 Account & usage，而不是在聊天中開啟
+- [VSCode] 改進新版外觀：sessions 檢視把 session 放在前面、用量限額放在底部，`/` 選單、右鍵選單、session 歷史與 Account and usage 也更容易閱讀
+- [VSCode] 變更「Remote Control is active」訊息，不再於啟動時每次 session 連線都顯示，「Browser connected」橫幅也不再於預設開啟 Claude in Chrome 的每個 session 中出現
+- [VSCode] 變更：被你切到 plan mode 的 session，在重新載入、重啟或從 session 歷史開啟時，會維持在 plan mode
+- [VSCode] 變更新版外觀中對 `.env` 等類似檔案的編輯顯示方式，只顯示 Claude 寫入的文字，與舊版外觀一致
+- [VSCode] 變更等待未完成日文或中文詞彙的權限提示：等待最多 20 秒結束後，會重新接受按鍵輸入
+- [VSCode] 將 `claudeCode.newLook` 設定改為核取方塊（checkbox）
+- [VSCode] 變更模式選單：「Edit automatically」現在改稱「Accept edits」，與 Desktop 和終端機一致；新版外觀只列出模式，Effort 和 Ultracode 則放在模型選單與 `/` 選單中
+- [VSCode] 變更新版外觀中的 prompt cache 時鐘，只在 cache 可能已過期或壓縮（compaction）之後才顯示，且不再有倒數計時
+- [VSCode] 變更登出行為：沒有開啟 Claude 檢視時，登出失敗現在會顯示錯誤，你可能仍保持登入；若透過 process wrapper，通知會說明登出是在哪裡執行的
+- [VSCode] 變更 Windows 快捷鍵為 Alt+Y（focus Claude）和 Shift+Alt+Y（開新分頁），因為 Windows 會佔用 Ctrl+Esc 和 Ctrl+Shift+Esc
+- [VSCode] 將工作指示器與進行中待辦事項的標記從星號改成三個點
+
 ## 2.1.334
 - 當 `/model` 的清單超過 25 個模型時，新增搜尋框，可比對名稱與模型 ID；按 ↓ 可使用 `s` 與數字鍵 (anthropics/claude-code#99239) (anthropics/claude-code#107237)
 - Windows：在 Arm 電腦上新增 `/desktop` 與 `claude --desktop`
