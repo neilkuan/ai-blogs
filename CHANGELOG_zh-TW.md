@@ -2,6 +2,131 @@
 
 > 此文件由 AI 自動翻譯，僅供參考。原文請見 [CHANGELOG.md](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)
 
+## 2.1.339
+- 在 Bedrock、Vertex 和 Foundry 的 `/model` 中新增 Haiku 5.5
+- 新增終端機提示：當對話要在與原先不同的帳號或組織下繼續時，會先詢問你，選項包括退出、切換登入，或在副本中繼續
+- 在「此工作階段屬於另一個帳號」對話框中新增「不再詢問」選項，並新增 `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` 可關閉該對話框 (anthropics/claude-code#113656)
+- 在 Code Mode 中新增 Remote Control、`/background` 和 `/fork`
+- 在 Remote Control 工作階段中，為執行中的指令新增「檢視即時輸出」功能
+- 新增警告：auto mode 內建的安全檢查即將結束，適用於直接連線到 Anthropic 或透過 gateway 連線、且未取得取代它的伺服器端檢查的工作階段
+- 新增警告，說明 auto mode 內建安全檢查結束後，會修改工具輸入的 hook 將有哪些變化，適用於直接連線到 Anthropic 或透過 gateway 連線的工作階段
+- Mods：為 `$.model.complete` 和 `$.model.stream` 新增 messages、tools 以及 `from` 選項；`from` 會從快取的前綴（cached prefix）繼續對話
+- Self-hosted runner：當無法複製主機設定時，新增啟動警告；請在下次更新前先排除原因
+- 修正 worktree 在剛儲存完工作、有 workflow 正在其中執行、或工作階段就是在其中啟動時，仍被移除的問題
+- 修正 Edit 在混用 CRLF 與 LF 的檔案中，會改寫每一行換行符號的問題
+- 修正連線中斷、Claude 無法完成回覆時，已部分顯示的回覆消失的問題
+- 修正暫停後或恢復工作階段後的第一則訊息，偶爾會被送出兩次並重複計入用量的問題
+- 修正 `/btw` 在閒置一段時間後，會讓你的下一則訊息再次為整段對話付費的問題；現在它遵循 `promptCacheTtl`，而不是 `subagentPromptCacheTtl`
+- 修正週期性排程任務在恢復或重啟後會跳過一次執行，以及在 `*/11` 和 `*/55` 分鐘排程上會多觸發的問題
+- 修正在加密的 Linux home 資料夾上，專案路徑過長時對話無法儲存的問題
+- 修正在權限提示中貼上、聽寫或輸入的日文、中文或韓文內容會遺失的問題：現在這些內容會進入你的訊息
+- 修正 Ctrl+C 和 Ctrl+D 在權限提示、MCP server 表單以及 `claude setup-token` 中沒有反應的問題：按兩次現在會取消或退出
+- 修正更多選單、清單和表單在剛開啟時會忽略按鍵與點擊的問題，Windows 上的背景工作階段也有相同問題
+- 修正在連線緩慢導致中斷時，多行貼上的內容被逐行送出的問題
+- 修正在壓縮（compaction）後重新開啟的全螢幕工作階段中，Page Up 會跳過訊息的問題
+- 修正全螢幕模式下，滑鼠滾輪會捲動指標沒有停留的清單和面板的問題
+- 修正在 Linux 上的 VS Code 和 JetBrains 終端機中，全螢幕模式下滑鼠中鍵會貼上兩次的問題
+- 修正在指令剛開始的前幾秒按下 Ctrl+B，無法將指令移到背景的問題
+- 修正對 Team 和 Enterprise 成員而言，用量上限警告在手機上太早出現，而在終端機中（當其用量額度（usage credits）不足以涵蓋時）從未出現的問題
+- 修正數值型環境變數會丟失單位的問題：`64k` 現在代表 64000，而 `60s` 這類時間長度會被忽略，而不是被讀成 60
+- 修正部分以 `=` 撰寫的 flag 不會展開 `~` 的問題，例如 `--settings=~/settings.json` 和 `--debug-file=~/debug.log`
+- 修正 `/add-dir`、`/cd` 和 `/export` 不接受加引號或拖曳進來的路徑的問題
+- 修正 `CLAUDE.md` 匯入 Markdown 檔案時，若後面接著逗號或句號就無法載入，以及 `@agent-name` 提及後面接句號會被忽略的問題
+- 修正當 `$EDITOR` 或 `$VISUAL` 含有引號時，外部編輯器在 macOS 和 Linux 上無法開啟的問題
+- 修正 MCP prompt 指令會拆開加引號的引數，以及 Claude 看不到失敗的 MCP 工具結果中的圖片的問題
+- 修正當 Claude 將頁面編輯與其他檔案一起送出時，artifact 更新被拒絕的問題
+- 修正 `/code-review` 在某項發現的標籤過長時，顯示「Invalid tool parameters」而不是接受該發現的問題
+- 修正當一個 turn 結束時沒有文字，Stop hook 在 `last_assistant_message` 中卻收到前一個 turn 的回覆的問題
+- 修正當 Claude 傳給同一台電腦上另一個工作階段的訊息，因對方在讀取前就結束而遺失時，Claude 沒有被告知的問題
+- 修正在開啟 Remote Control 時，桌面版 app 在重啟、睡眠或達到用量上限後自動送出的「continue」，在手機和 claude.ai 上顯示成你自己訊息的問題
+- 修正在雲端工作階段中按下 Stop all tasks 後，Claude 自己開始回覆的問題
+- Remote Control：修正 Changes 和 Create PR 使用預設分支，而不是該工作階段的 worktree 所建立自的分支的問題
+- Remote Control：修正當你把最後一個答案以訊息輸入時，在問題卡片上選好的答案會遺失的問題
+- Remote Control：修正在 claude.ai/code 上追蹤工作階段時，以 `/goal` 設定的目標沒有顯示的問題
+- Windows：修正當 `.claude.json` 僅存在於雲端磁碟（online-only）而無法讀取時，會被預設設定取代的問題
+- Windows：修正 worktree 在 VS Code 中被拒絕的問題；現在它們會使用主要 checkout 的信任設定、auto memory 和 MCP server，因此在 worktree 中新增的 server 必須重新新增
+- 修正在 stdin 是尚未有任何東西連線的 named pipe 時，`claude --bg` 在 Windows 上當機的問題；`-p` 現在會在該情況下發出警告，而 stream-json 輸入則會以錯誤結束
+- Self-hosted runner：修正 token 數分鐘無法更新時執行中的工作階段會結束，以及工作階段在 SHA-256 git 儲存庫上無法啟動的問題
+- 還原 2.1.337 中針對雲端工作階段在用量上限時重複被拒絕請求所做的修正，因為它可能導致 Claude 在你按下 Stop 之後又重新開始
+- 改進 subagent 的啟動：Claude 現在較不會在未被要求的情況下，選擇比你工作階段更貴的模型
+- 改進記憶體使用量，特別是在檔案非常多的資料夾（例如 home 資料夾）中
+- 改進 Claude 的選擇題：可在任一選項上直接輸入，用自己的話回答，按 Esc 則會把你輸入的內容移到提示列
+- 改進直接連線到 Anthropic 時，在回覆過程中切換到 auto mode 的行為：剩餘的編輯和指令需要核准的情況變少了
+- 改進在 Vertex 和 Foundry 上，伺服器錯誤中斷回應後的復原機制：`claude -p` 和 subagent 現在會在重試之間等待，並重試至重試上限
+- 變更所有平台的執行檔，改為預先編譯（ahead-of-time compiled）；它們會忽略 `BUN_INSPECT` 和大部分 `BUN_OPTIONS` flag，且在 Linux 和 macOS 上需要至少 540 KB 的堆疊上限（stack limit）
+- Linux：變更 Claude Code 啟動所需的條件：在 `vm.overcommit_memory=2`、低於 7 GB 的某些 `ulimit -d` 值，或在 Rosetta 下以 x64 執行且開啟其快取時，可能會無法啟動
+- 變更權限提示和問題的行為：當你有尚未送出的訊息時會等待；請先送出、清除或暫存（Ctrl+S）該訊息再回答
+- 變更 Remote Control，在預設開啟前會先在終端機中詢問；管理員仍可透過 MDM 或 `managed-settings.json` 中的 `remoteControlAtStartup` 來開啟
+- 變更 `disableRemoteControl` 的讀取方式：若要在目前被關閉的地方恢復 Remote Control，請從你的設定檔中移除 `disableRemoteControl: true`
+- 變更 auto mode：當其安全檢查無法執行時，在更多情況下會改為詢問你，而不是直接拒絕，包括針對動作，以及沙箱（sandbox）中的指令嘗試連線的新主機
+- 變更對從本機 marketplace 資料夾載入的 plugin 進行編輯的行為：在預設模式和 accept edits 模式下會先詢問
+- 變更 `/plugin install <name>@<marketplace>`：輸入後會直接以 user scope 安裝，而不是開啟詳細資訊畫面
+- 變更已開啟的工作階段，改為自動載入新安裝的 plugin，不再詢問或等待 `/reload-plugins`
+- 變更在 Code Mode 關閉的環境中恢復 Code Mode 工作階段的行為：通常會永久改用一般工具，而不是被拒絕
+- 變更在公司 proxy 後方且開啟 Bash sandbox 時，HTTP hook 的傳送方式；請在 `sandbox.network.allowedDomains` 中列出每個 hook 的主機
+- 變更啟動時關於組織受管設定（managed settings）的詢問，預設停在「No, exit Claude Code」
+- macOS：變更 computer use，現在需要 macOS 14 或更新版本，並且會拒絕 Claude 桌面版 app 拒絕清單上的 app
+- Windows：變更 Claude Code 的暫存路徑，當 `%TEMP%` 是短檔名（8.3）時改用長檔名；若 hook 和權限規則寫的是短路徑，也應改寫成長路徑
+- Mods：變更 mod 自身程式碼的執行方式，改為不使用 JIT，因此高運算量的工作會花更久
+- Self-hosted runner：變更（破壞性變更）`--trust-workspace false`：更新前，請將工作階段需要的 allow 規則、資料夾（完整路徑）、sandbox 主機和模型放進主機的 `settings.json`
+- Self-hosted runner：變更（破壞性變更）從 Kubernetes ConfigMap 或 Secret 以唯讀方式掛載的設定之讀取方式：更新前請檢查其中的設定、規則、hook 和 `env`
+- Self-hosted runner：變更 Kubernetes 掛載設定的需求：hook 腳本需要 `defaultMode: 0755`，而將設定連結或複製到工作階段的步驟，應只加入尚不存在的檔案
+- Self-hosted runner：變更在使用 `--proxy-authorization-*` 且開啟 Bash sandbox 時，HTTP hook 的傳送方式；請在 `sandbox.network.allowedDomains` 中列出每個 hook 的主機
+- Self-hosted runner：變更 wrapper 腳本必須傳遞的變數：固定清單現在需要 `SESSION_INGRESS_URL`、`CLAUDE_RUNNER_API_BASE_URL` 和 `CLAUDE_CODE_RUNNER_FORWARDER_ORIGIN`
+- 移除 auto mode 在首次讀取工作目錄以外的內容之前的一次性詢問；`permissions.blockReadsOutsideWorkingDirectories` 仍會阻擋此類讀取
+- 移除終端機中 Claude 提問的選項預覽，以及「Chat about this」列
+- [VSCode] 變更新安裝的預設行為，改為使用面板的新外觀；若要切換回去，請在設定中關閉 `claudeCode.newLook`
+- [VSCode] 在新外觀中新增建議任務：Claude 可以建議後續工作，一鍵即可在新的工作階段中開始
+- [VSCode] 在新外觀的聊天中新增尋找功能，快捷鍵為 Ctrl+F（macOS 上為 Cmd+F）
+- [VSCode] 在新外觀中新增讓 Claude 重新命名其工作階段的功能，可在你要求時或主題明顯改變時進行
+- [VSCode] 在新外觀中新增表單，用於回應要求你輸入內容的 MCP server
+- [VSCode] 在新外觀中新增指令，可切換到下一個或上一個工作階段，以及跳到你的下一個或上一個 prompt
+- [VSCode] 修正當 Claude 請求編輯某檔案、而你同時在該檔案中輸入時，Claude 的編輯在已開啟的檔案中缺失或在下次儲存時遺失的大部分情況
+- [VSCode] 修正在 VS Code 的合併編輯器（merge editor）開啟時 Claude 讀取檔案，導致合併衝突的兩側內容都從檔案中遺失的問題
+- [VSCode] 修正視窗重新載入時佇列中的訊息遺失（現在會以未送出的狀態回來）、切換工作階段時已開始作答的內容遺失，以及關閉分頁時 Claude 未完成的回覆遺失的問題
+- [VSCode] 修正 Claude Code 意外停止時佇列中的訊息遺失，以及信任資料夾後訊息仍停留在未送出狀態的問題
+- [VSCode] 修正在 `UserPromptSubmit` hook 執行期間你停止訊息時，訊息遺失的問題
+- [VSCode] 修正在遠端連線中斷或當機後視窗重新載入時，聊天分頁沒有恢復的問題：現在會跳出通知讓你重新開啟
+- [VSCode] 修正當其他擴充功能使用相同指令名稱時，Claude Code 無法啟動的大部分情況
+- [VSCode] 修正更新移除了視窗正在執行的版本後，已開啟的聊天失敗的問題
+- [VSCode] 修正單一權限提示或對話框發生錯誤，導致整個聊天面板在重新載入前都無法使用的問題
+- [VSCode] 修正在選擇模型或模式、關閉工作階段歷史記錄，或在新視窗中開啟 Claude 側邊欄之後，輸入的文字遺失或跑到編輯器裡的問題
+- [VSCode] 修正 Claude 提議的編輯會從你正在輸入的檔案中搶走鍵盤焦點的大部分情況
+- [VSCode] 修正權限提示在最初半秒內忽略點擊，以及在你選擇 Yes 或按下 Esc 時，其中輸入的文字會遺失的問題
+- [VSCode] 修正權限請求顯示在另一個工作階段的 diff 或計畫旁邊的問題
+- [VSCode] 修正提議的 diff：接受一項變更時，也會把文字相同的其他變更標記為已接受；以及在新外觀中，關閉分頁會拒絕該編輯
+- [VSCode] 修正遠端視窗（SSH、WSL、dev container）中的回覆要等到完成才出現的問題；現在會隨著 Claude 的撰寫即時顯示
+- [VSCode] 修正遠端視窗中的 `localhost` 連結會開啟你本機的連接埠，而不是轉送後的連接埠的問題
+- [VSCode] 修正工作階段清單中缺少部分工作階段的問題：包括 Claude 移入 worktree 的工作階段，以及只收到來自其他工作階段訊息的工作階段
+- [VSCode] 修正 Rewind 在長工作階段中只列出最新的 prompt，以及 Fork 和 Rewind 會丟掉 prompt 的圖片和檔案的問題
+- [VSCode] 修正雲端工作階段在載入時沒有 Cancel 按鈕，以及開啟時不顯示正在等待你回答的問題
+- [VSCode] 修正視窗重新載入時 Remote Control 會結束，以及開啟時已完成的回覆仍顯示為執行中數秒的問題
+- [VSCode] 修正回覆中的檔案連結會開啟另一個 workspace 資料夾中同名的檔案，或在檔案位於 agent 的 worktree 中時卻顯示檔案已移動或刪除的問題
+- [VSCode] 修正在 `/clear` 後仍持續執行的背景 agent，會用它們的步驟塞滿新的聊天，且不會出現在 agent 地圖中的問題
+- [VSCode] 修正試算表儲存格貼上時變成圖片、附加的 `.jsonl`、`.tf` 等文字檔被拒絕，以及從 Excel 在 Windows 上附加的 CSV 檔案遺失重音字母的問題
+- [VSCode] 修正 @ 檔案選單缺少其他 workspace 資料夾中的檔案，以及在未安裝 ripgrep 時缺少檔案和資料夾的問題
+- [VSCode] 修正語音聽寫在麥克風被緩慢按下後立刻停止，以及在 Claude Code 啟動期間停止時遺失你說的話的問題
+- [VSCode] 修正在 Windows 的整合式終端機中，聽寫工具和 Shift+Insert 無法在 Claude Code 中插入任何內容的問題
+- [VSCode] 修正在無法開啟 Bypass permissions 時 Shift+Tab 卡住，以及被 auto mode 關閉的 allow 規則沒有出現在 Permission rules 對話框中的問題
+- [VSCode] 修正回覆中的長公式和矩陣顯示為輸入的程式碼，以及編號清單顯示的數字與 Claude 寫的不同的問題
+- [VSCode] 改進新外觀中的 @ 檔案清單：現在針對 `@~/` 和 `@../` 等路徑會列出工作區以外的檔案，也能找到含空格的名稱
+- [VSCode] 改進新外觀中的工作階段清單：搜尋也能找到訊息中的文字，選單中也新增了針對工作階段的 Delete 與針對群組的 Archive Sessions
+- [VSCode] 改進啟動速度：在其他擴充功能啟動期間，新的或重新開啟的工作階段的訊息輸入框會更快出現
+- [VSCode] 改進 Claude 編輯檔案後接著執行指令的速度：指令通常不再需要等編輯器檢查問題
+- [VSCode] 變更新外觀中的工作階段回溯（rewind）行為，改為在同一個分頁中繼續，後續的訊息則保存在已封存的副本中
+- [VSCode] 變更新外觀中的 Up 鍵行為，改為保留你的草稿，而不是以先前的 prompt 取代它
+- [VSCode] 變更聚焦 Claude 的快捷鍵，讓它在終端機中也能使用。在 Windows 上，終端機中的程式不再收到 Alt+Y
+- [VSCode] 變更不帶等級的 `/effort`，改為開啟含有 Effort 滑桿的模型選擇器
+- [Claude Code on the web] 在雲端和 Remote Control 工作階段的選單中新增 Copy session ID
+- [Claude Code on the web] 修正部分雲端工作階段在使用 Git SHA-256 物件格式的儲存庫上無法啟動的問題
+- [Claude Code on the web] 修正部分雲端工作階段在其起始分支已被刪除時無法重新開啟的問題；若工作階段自己的分支已推送，現在會在該分支上啟動
+- [Claude Code on the web] 修正部分由新 pull request 觸發的排程任務執行，在 pull request 尚無法從 GitHub 取得時啟動失敗的問題；現在會重試取得
+- [Claude Code on the web] 修正在隱藏 Anthropic 代管環境的組織中，排程任務表單仍提供 Add cloud environment，而儲存新環境會失敗的問題
+- [Claude Code on the web] 修正 Claude 無法在大多數執行中的雲端工作階段新增名為 .github 的儲存庫的問題
+- [Claude Code on the web] 改進雲端工作階段無法 clone GitHub 儲存庫時的錯誤訊息：現在可以指出原因是單一登入（single sign-on）、IP allow list，或缺少 GitHub 連線
+- [Remote Control] 在 claude.ai/code 的新工作階段新增資料夾選擇器，可在 `claude remote-control` 所執行資料夾的子資料夾中啟動（需要 Claude Code v2.1.334 或更新版本）
+- [Claude Tag] 修正擁有 Claude Tag Admin 權限的成員在 Activity 頁面看到「Couldn't load scheduled work」的問題；現在他們可以查看、暫停、恢復和刪除頻道的排程任務
+
 ## 2.1.337
 - 新增 mod 面板的 `overflowY="scroll"`、`ui.key` 中未綁定的和弦鍵（chord）、執行中 `Progress` 的 spinner，以及 mod 的 Markdown 中可點擊的檔案路徑
 - 新增終端機內的 `/plugin install <git address>`：輸入或貼上 `git@`、`https://` 或 `owner/repo` 位址就能安裝 plugin，裝完馬上可用
