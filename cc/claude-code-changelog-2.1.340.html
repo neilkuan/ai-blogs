@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Code 2.1.340 更新日誌</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        darkbg: '#0f172a',
+        cardbg: '#1e293b',
+      }
+    }
+  }
+}
+</script>
+<style>
+  body { font-family: 'Noto Sans TC', sans-serif; }
+</style>
+
+</head>
+<body class="bg-gray-50 dark:bg-darkbg text-gray-900 dark:text-gray-100 min-h-screen transition-colors">
+  <div class="max-w-3xl mx-auto px-4 py-12">
+    <nav class="mb-8 flex justify-between items-center">
+      <a href="index.html" class="text-indigo-600 dark:text-indigo-400 hover:underline text-sm">&larr; 所有版本</a>
+      <button id="themeToggle" onclick="toggleTheme()" class="px-3 py-1 text-sm border rounded-full border-gray-300 dark:border-gray-600 hover:border-indigo-500 transition-colors">🌙 深色</button>
+    </nav>
+    <header class="mb-8">
+      <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">Claude Code 2.1.340 更新日誌</h1>
+      <p class="text-gray-500 dark:text-gray-400 text-sm">翻譯自 <a href="https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md" class="text-indigo-600 dark:text-indigo-400 hover:underline">官方 CHANGELOG</a></p>
+    </header>
+    <article class="bg-white dark:bg-cardbg rounded-2xl p-6 sm:p-8 shadow-lg space-y-3">
+<h2 class="text-xl font-bold mt-8 mb-3 text-indigo-800 dark:text-indigo-200 border-b border-gray-200 dark:border-gray-700 pb-2">2.1.340</h2>
+<ul class="list-disc list-inside space-y-1 text-gray-700 dark:text-gray-300">
+<li>在 managed settings 新增 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">lockedEffortLevel</code>，管理員可以替整個組織鎖定 effort level</li>
+<li>在 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">/login</code> 新增 Google 登入，適用於使用 Vertex AI 且由 Anthropic 的 Enterprise Admin Console 管理的組織；這個登入方式會取代你自己的 gcloud 憑證</li>
+<li>新增警告：當組織設定的 plugin 無法安裝，或 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">claude -p</code> 無法儲存逐字稿（transcript）時會提醒你</li>
+<li>Gateway：新增 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">managed.require_loaded_settings</code>，會拒絕來自 Claude Code 尚未載入組織設定的使用者的請求</li>
+<li>Gateway：稽核事件（audit events）新增登入紀錄，以及每個請求的 IP 位址和 user agent</li>
+<li>Gateway：針對 Claude Desktop 將在 2026 年 12 月 17 日停止接受的四項設定（例如 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">chatTabEnabled</code>）新增啟動警告</li>
+<li>修正 Claude Code 在搭載 Apple silicon 的 Mac 上，於 Intel (x64) Linux 容器中當機的問題</li>
+<li>修正 Claude Code 在回應途中被終止後，恢復的對話有時會缺少訊息的問題</li>
+<li>修正 git 沒有回應時 Claude Code 會卡住的問題，例如在退出、恢復 session 或使用 worktree 時</li>
+<li>修正連續快速貼上兩次時貼上的文字會遺失的問題，以及部分非英文字元出現亂碼的問題</li>
+<li>修正啟動時輸入的訊息被當成 Remote Control 問題的回答的問題</li>
+<li>修正登入後在重新啟動 Claude Code 之前無法使用 computer use 的問題</li>
+<li>修正 Code Mode 有時會在你回答之前就關閉提問和權限提示，以及在背景 agent 忙碌時扣住你訊息的問題</li>
+<li>修正 Code Mode 在讀取或編輯檔案超過 20 秒時就停止的問題；現在最多會等 5 分鐘</li>
+<li>修正關閉 telemetry 時，API 錯誤後畫面長時間沒有任何內容的問題</li>
+<li>修正 auto mode 拒絕許多已被你的某個 hook 修改過的動作的問題</li>
+<li>修正 MCP 工具在遠端伺服器回應緩慢後一直無法使用、收到錯誤回應後呼叫卡住，以及包含大量圖片的結果被截斷的問題</li>
+<li>修正 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">localhost</code> 的 HTTP hook 在部分電腦上被拒絕，以及在桌面版 app 編輯較早的訊息後，SessionStart hook 的輸出沒有傳到 Claude 的問題</li>
+<li>修正 artifact 在 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">/clear</code>、倒回（rewind）或 fork 之後無法發布、切換帳號後無法開啟，或被錯誤回報為遺失的問題</li>
+<li>修正 Claude 執行的 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">pkill</code> 和 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">kill</code> 指令有時會讓桌面版 app 當機，或結束自己所在 session 的問題</li>
+<li>修正在桌面版 app 的旁支對話（side chat）和 fork 中，Claude 被告知執行中的背景指令已停止的問題</li>
+<li>修正在桌面版 app 中，Claude 工作時 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">/goal clear</code> 沒有任何作用的問題</li>
+<li>修正被終止的 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">grep</code> 或 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">diff</code> 被回報為「No matches found」或「Files differ」的問題</li>
+<li>修正在雲端 session 按 Esc 有時會連背景 agent 一起停止的問題</li>
+<li>修正在啟用 security-guidance plugin 的組織中，傳給執行中 subagent 的訊息被拒絕的問題</li>
+<li>修正部分 plugin 被更新關閉的問題（2.1.339 引入的退步（regression））</li>
+<li>修正 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">claude respawn --all</code> 會重複執行已經跑過的 shell 指令，以及更新後讓已完成的背景 session 停留在舊版本的問題</li>
+<li>修正在部分提示畫面（例如關於 Chrome 和 Remote Control 的提示）按 Ctrl+C 和 Ctrl+D 沒有反應的問題</li>
+<li>修正 managed settings 中打錯的 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">maxEffortLevel</code> 或 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">forceLoginMethod</code> 會被無聲忽略、沒有任何警告的問題</li>
+<li>修正在由 Anthropic 的 Enterprise Admin Console 管理的組織中，Bedrock、Vertex 和 Foundry 上無法使用 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">/logout</code> 的問題</li>
+<li>修正 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">~/.claude.json</code> 含有無效值時 Claude Code 會當機的問題</li>
+<li>修正 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">NODE_OPTIONS</code> 含有 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">--inspect</code> 時 Claude Code 無法啟動的問題</li>
+<li>修正 workflow 有時會因為「bad file descriptor」錯誤而停止的問題</li>
+<li>修正在非常窄的視窗中顯示長檔案或 notebook cell 時會凍結的問題</li>
+<li>修正執行中指令的描述在印地語、泰語和部分其他語言中不顯示的問題</li>
+<li>Remote Control：修正 Claude Code 在 Claude 讀取訊息之前就關閉或重新啟動時，訊息會遺失的問題</li>
+<li>Windows：修正本機 Python MCP server 的工具在啟動其他程式（例如 Git）時卡住的問題</li>
+<li>Windows：修正在無法連線的網路磁碟機上或透過 SSH 執行時，指令在你停止後仍卡住或持續執行的問題</li>
+<li>提升大型檔案中小幅編輯的 diff 速度</li>
+<li>改善雲端排程任務：當 Claude 要求開啟網頁但沒有人回應時，現在會改為搜尋該網頁</li>
+<li>Windows：改善記憶體用量（每個 session 約減少四分之一），並加快 Bedrock、Vertex 和 Foundry 上 hook 的啟動速度</li>
+<li>調整 accept edits mode，每次 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">mv</code> 前都會詢問；在此模式下的 headless、背景和排程執行，現在需要像 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">Bash(mv *)</code> 這樣的允許規則</li>
+<li>調整 auto mode，當安全檢查標記 MCP server 的瀏覽器和模擬器動作（例如 Playwright 點擊）時會加以封鎖，即使有規則允許也一樣</li>
+<li>調整 macOS 15 或更新版本上的 computer use 改為在背景運作，你可以繼續使用 Mac；若要改回來，請在 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">/config</code> 中變更「How Claude uses the apps you allow」</li>
+<li>調整 Claude Code 在 Team 或 Enterprise 登入過期時通常會停止，而不是繼續使用已儲存的 Console 登入</li>
+<li>調整 Remote Control 在電腦登入不同帳號時會停止；在桌面版 app 中，啟動時不會帶入屬於其他帳號的先前訊息</li>
+<li>調整來自第三方 marketplace 的 plugin：對 plugin 在 marketplace 上的列表所做的大多數編輯，現在只會隨新版本或重新安裝才會傳到你這邊</li>
+<li>調整 plugin 下載行為：當 git 無法套用 git template 中的位址改寫（<code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">insteadOf</code>）時會失敗</li>
+<li>調整專案或 plugin 中的 skill、command 和 agent：如果檔案開頭的 frontmatter 超過 64 KB 就不會載入；<code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">/status</code> 會指出是哪個檔案</li>
+<li>調整 Esc，現在也會取消你在 Claude 工作時要求恢復的 workflow</li>
+<li>調整「You should know」plugin，只會大約每五次詢問一次你為什麼關掉某則提示</li>
+<li>Windows：調整 Bash 指令處理反斜線的方式，以符合 Git Bash；請檢查 skill 和說明中是否有連續兩個反斜線的指令</li>
+<li>Self-hosted runner：調整（破壞性變更）session 改為使用 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">managed-settings.json</code> 中的雲端供應商和登入指令，費用算在你的雲端帳單上；更新前請先刪除不想使用的設定</li>
+<li>Self-hosted runner：調整 orchestrator 在結束時會刪除它寫入 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">--debug-dir</code> 的檔案</li>
+<li>[VSCode] 修正聊天面板中輸入的文字遺失、點擊被忽略，以及回答提示後快捷鍵作用在已開啟檔案上的問題</li>
+<li>[VSCode] 修正 session 列表顯示已刪除的 session，以及有時無法載入 Web session 的問題</li>
+<li>[VSCode] 修正建議任務以預設模式啟動，而不是使用其 session 所用模式的問題</li>
+<li>[VSCode] 改善記憶體用量（主要是長時間 session），並修正開啟超長 session 時短暫凍結的問題</li>
+<li>[VSCode] 在 macOS 14 或更新版本上，加快安裝擴充功能後 Claude Code 首次啟動的速度</li>
+<li>[VSCode] 改善新外觀的起始畫面：近期 session 現在會顯示哪一個需要你的輸入</li>
+<li>[Claude Code on the web] 為部分雲端 session 中更多指令新增即時輸出，讓你能在執行時追蹤進度</li>
+<li>[Claude Code on the web] 修正在雲端 session 按下 Stop 後，Claude 有時又馬上重新開始的問題</li>
+<li>[Claude Code on the web] 修正草稿 pull request 的排程任務經常沒有執行，以及一次性任務在執行期間沒有出現在 Scheduled tasks 頁面的問題</li>
+<li>[Claude Code on the web] 修正長指令的完整輸出，以及沒有 repository 的 session 中的檔案經常無法開啟的問題</li>
+<li>[Claude Code on the web] 修正 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">/output-style</code> 在雲端和 Remote Control session 中被拒絕的問題</li>
+<li>[Claude Code on the web] 改善你開啟的檔案：現在通常會在 Claude 編輯期間就更新，而不是等到完成才更新</li>
+<li>[Claude Code on the web] 改善雲端 session，單則訊息可接受更多圖片</li>
+<li>[Claude Code on the web] 改善因 GitHub 未連線而無法執行的排程任務：其頁面現在通常會明確說明</li>
+<li>[Claude Code on the web] 調整封存閒置的雲端 session 時，若有背景任務正在執行，通常會略過確認；封存可能會停止這些任務</li>
+<li>[Remote Control] 修正 session 在等待只能在你電腦上回答的問題時看起來像卡住的問題；現在會明確告知（需要 Claude Code v2.1.326 或更新版本）</li>
+<li>[Remote Control] 修正 Open in Terminal 和 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">/teleport</code> 有時會給你一個開啟空 session 的指令的問題</li>
+<li>[Remote Control] 修正 claude.ai/code 對終端機 session 顯示 $0.00 費用，以及隱藏未變更的行且無法展開的問題</li>
+<li>[Claude Tag] 在 Enterprise 方案且有 Slack ID 的情況下，當 Claude 第一次被加入 Slack 頻道或在頻道中被使用時，Compliance API 會新增一筆紀錄</li>
+<li>[Claude Tag] 修正環境的設定腳本（setup script）在大多數新的 Slack thread 中重複執行的問題，讓 Claude 通常可以更快開始</li>
+<li>[Claude Tag] 修正當環境的網路存取受限時，Claude 有時無法使用頻道的 GitHub repository 的問題</li>
+</ul>
+
+<ul class="list-disc list-inside space-y-1 text-gray-700 dark:text-gray-300">
+<li>調整 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">--add-dir</code> 目錄，只有在該目錄自己的信任對話框（trust dialog）被接受後，才會提供 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">extraKnownMarketplaces</code>，以及在互動式 session 中提供 <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-indigo-600 dark:text-indigo-300 text-sm">enabledPlugins</code></li>
+</ul>
+    </article>
+    <footer class="mt-12 text-center text-gray-400 dark:text-gray-500 text-xs">
+      此頁面由自動化流程產生，僅供參考。
+    </footer>
+  </div>
+  <script>
+    const btn = document.getElementById('themeToggle');
+    const saved = localStorage.getItem('theme') || 'light';
+    applyTheme(saved);
+    function applyTheme(t) {
+      document.documentElement.classList.toggle('dark', t === 'dark');
+      btn.textContent = t === 'dark' ? '\u2600\uFE0F 淺色' : '\uD83C\uDF19 深色';
+      localStorage.setItem('theme', t);
+    }
+    function toggleTheme() {
+      applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+    }
+  </script>
+
+</body>
+</html>
