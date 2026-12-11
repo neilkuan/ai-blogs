@@ -2,6 +2,113 @@
 
 > 此文件由 AI 自動翻譯，僅供參考。原文請見 [CHANGELOG.md](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)
 
+## 2.1.345
+- 新增恢復失敗或被你中止的 workflow 的功能：在 `/workflows` 中按 `p`。已經完成的 agent 不會再重跑
+- 新增全螢幕模式下用 Shift-click 選取文字，不用拖曳：先點選起點，再 Shift-click 終點。適用於會把 Shift-click 傳給 Claude Code 的終端機
+- 新增給訂閱用戶的提示：fast mode 會消耗使用額度（usage credits）。fast mode 開啟時會在啟動時顯示，`/fast` 中也會顯示
+- 新增自動切換模型：當安全防護機制（safeguards）將訊息標記為密碼分析（cryptanalysis）時，Fable 5.2 會切換到 Fable 5.1，Opus 5.5 會切換到 Opus 5
+- 新增 Workforce Identity（Vertex AI）與 Microsoft Entra ID（Foundry）登入到 `/login`，適用於透過 Anthropic Enterprise Admin Console 管理的組織；這會取代 gcloud 或 az
+- 在受管理設定（managed settings）中新增 `permissions.webFetchAllowRulesSkipAsk`：開啟後，Claude 會直接擷取你允許的網站，不再詢問，即使有規則要求對其他所有網站都先詢問
+- 新增受管理設定 `sandbox.allowManagedExcludedCommandsOnly`：啟用後，只有管理員能將指令排除在 sandbox 之外
+- 工具、權限與 Stop hook 收到的資料中新增 `model` 和 `context_window.context_window_size`
+- OpenTelemetry 新增：`canonical_model`（讓同一個模型在每個供應商上都用相同名稱）、每個請求的成本與 context window 大小，以及外掛（plugin）載入失敗的事件
+- 在 Bedrock 和 Vertex 上新增警告：當區域設定與模型不相符，或只有部分模型設定帶有 `[1m]` 時會提醒你
+- 修正 Node.js 18 和 20 上 `npm install` 會裝到 2.1.197（6 月的舊版本）的問題：除非你固定版本，否則現在會安裝最新版
+- 修正當 MCP 工具太大、超出單次請求上限時，對話會一直卡在「Prompt is too long」的問題（anthropics/claude-code#102389）
+- 修正 MCP server 在你更正設定後，最長仍會被略過 15 分鐘的問題，以及電腦從睡眠喚醒時，對本機 MCP server 的長時間呼叫會逾時的問題
+- 修正在 macOS 和 Linux 上，Claude Code 停止本機 MCP server 時，偶爾會誤殺不相干程式的問題
+- 修正 plugin 在改名後，若其 marketplace 無法讀取就被解除安裝的問題；也修正 marketplace 更新帶來有問題的 `marketplace.json` 後，plugin 不再載入的問題
+- 修正在從未開啟過 Claude Code 的電腦上，`claude plugin install` 安裝官方 plugin 會失敗的問題
+- 修正 Bitbucket 從 bitbucket.org 改為 ssh.bitbucket.org 後，Bitbucket 上的 plugin marketplace 透過 SSH 失敗的問題
+- 修正在 Bedrock、Vertex 和 Foundry 上使用 `/model` 時，會停在帳號無法使用的模型，並且隱藏你目前所用模型的其他版本的問題
+- 修正 Enterprise 成員儲存過模型、而管理員又設定了預設模型時，`/model` 顯示並執行錯誤預設模型的問題
+- 修正透過 `ANTHROPIC_BASE_URL` gateway 恢復的對話會切換到另一個模型 ID，導致下一則訊息可能失敗的問題
+- 修正 Claude 對檔案的編輯被拒絕後，rewind 會覆蓋你自己對該檔案所做修改的問題
+- 修正當 API 拒絕某張圖片或文件時，它們會被默默從對話中移除、沒有任何通知的問題
+- 修正背景 hook 失敗卻沒有任何提示的問題：現在失敗時你會看到通知，而以代碼 2 結束的 `async` hook，其訊息也會傳給 Claude
+- 修正 `/cd` 之後，專案設定中的 hook 取得錯誤的 `$CLAUDE_PROJECT_DIR`，以及 `SessionStart` hook 建立的 CLAUDE.md 沒有被讀取的問題
+- 修正當 `~/.claude/rules` 資料夾內有 Claude Code 讀不到的連結時，裡面的規則會被忽略的問題
+- 修正 worktree session 和 subagent 拒絕執行一般 Bash 指令（例如迴圈和 `source`）的問題
+- 修正在 `git status` 很慢的儲存庫中，平行 subagent 的 Bash 指令有時要等上好幾分鐘的問題
+- 修正排程任務中的 subagent 拿到整個任務、有時還把全部都做完的問題（anthropics/claude-code#115578）
+- 修正 subagent 的 worktree 在背景工作結束後仍保持鎖定，或在 subagent 剛結束時恰好有訊息進來而被刪除的問題
+- 修正在你 rewind、重試或編輯訊息之後，Claude 仍在等已經完成的背景 agent 的問題
+- 修正 Stop 和 Esc 無法中止已被「Send now」按鈕移到背景的指令的問題
+- 修正在 `claude agents` 中輸入 `/stop` 會開啟新 session 的問題；現在會提示你先開啟你要停止的 session，再在那裡執行 `/stop`
+- 修正長時間運作的背景 session 在重新啟動後，第一個回合會卡住的問題
+- 修正當分支或 commit 沒有 checkout 時，`/code-review` 每次讀取都要求權限的問題
+- 修正 Claude 呼叫剛用 Write 或 Edit 存進既有 skills 資料夾的 skill 時，出現「Unknown skill」錯誤的問題
+- 修正 auto mode 把一般工作當成是在繞過 Claude Code 自己關閉的工具（例如 Windows 上的 PowerShell）而加以阻擋的問題
+- 修正關閉 auto-memory 後，Claude 仍在進行中的對話裡儲存記憶的問題
+- 修正當 `~/.claude/projects` 或其中某個專案資料夾是 symlink 時，`claude purge` 回報成功卻留下資料的問題；現在會以狀態碼 1 結束，並列出需要手動刪除的項目
+- 修正在 Claude 編輯超大檔案的 session 中，每次輸入 prompt 記憶體用量都很高的問題
+- 修正視窗太小或太窄時，問題與 `/model` 中被選取的選項、MCP 工具提示中的「don't ask again」，以及 `/config` 中較長的設定名稱會被藏起來的問題
+- 修正在全螢幕模式下邊捲動邊選取時，複製的文字會重複或順序錯亂的問題
+- 修正在家目錄啟動 Claude Code 時，macOS 無緣無故要求存取你資料夾的問題
+- 修正在 Linux 上，當無法寫入的資料夾位於無法讀取的資料夾內時，沙盒（sandbox）指令有時無法啟動的問題（anthropics/claude-code#111621）
+- 修正 Linux 上 `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` 導致 Bash 無法載入 `~/.profile` 的問題
+- 修正 `/voice on` 被當成未知模式而遭拒絕的問題（anthropics/claude-code#113361）
+- 修正 `modelPicker` 設定中的 `opusplan` 項目沒有顯示在 `/model` 的問題（anthropics/claude-code#89690）
+- 修正 OpenTelemetry 的活動時間（active time）會把電腦在回覆期間睡眠的時間也算進去的問題（anthropics/claude-code#109242）
+- 修正雲端與 Remote Control session 有時會在權限提示上無限等待、忽略模型切換，或覆蓋你選擇的權限模式的問題
+- Remote Control：修正在時鐘偏快的電腦上，session 因一次請求被拒絕就結束的問題，以及 `claude remote-control` 把螢幕控制碼（screen codes）寫進 log 檔的問題
+- Remote Control：修正在終端機或 VS Code 關閉時重新命名 session，session 仍沿用舊名稱的問題
+- Windows：修正日文、中文和韓文的指令輸出出現亂碼，以及 PowerShell 中下載和 zip 指令很慢的問題
+- Windows：修正電腦從睡眠喚醒時，subagent 和 workflow 失敗的問題
+- 改善啟動速度：prompt 現在最多可提早 2 秒出現
+- 改善螢幕閱讀器（screen reader）模式：MCP 的問題與表單、分頁和 `/diff` 現在會唸出目前選取的項目，且在 prompt 中按 Ctrl+C 會清除輸入欄位的文字
+- 改善螢幕閱讀器模式：上下鍵可在 `/` 和 `@` 的建議項目間移動，而 Enter 只有在你用方向鍵選到指令或輸入完整名稱時才會執行
+- 改善 session 自動標題：現在會以工作的目標來命名
+- 改善透過 `ANTHROPIC_BASE_URL` proxy 時的成本：subagent 的狀態列現在使用的 token 少很多
+- 調整 plan mode：Claude 現在會自行決定是否使用 Explore 和 Plan agent，且只有在正確做法不明確時才建議使用 plan mode
+- 調整 Claude 問你問題之後的行為：同一則回覆中原本規劃的其他動作不會再執行，Claude 會根據你的回答重新判斷
+- 調整 auto memory：Claude 又可以依照你要它記住的許可（例如「commit 之後一律 push」）直接行動，不用每次都問
+- 將 `/release-notes` 改為 `/changelog`，可顯示自上次更新以來的新內容，並支援搜尋；舊名稱仍可使用
+- 調整 `claude login` 和 `claude logout`：現在會引導你改用 `claude auth login` 和 `claude auth logout`，而不是啟動一個 session
+- 調整 auto mode：會忽略來自 skill、指令和 agent 的 hook 所給的核准；你設定檔和 plugin 中的 hook 仍可核准
+- 調整 auto mode：沙盒內的 Bash 指令現在和其他指令一樣會被檢查，`sandbox.autoAllowBashIfSandboxed` 不再自動核准它們，而針對整個 `Bash` 的 ask 規則也會套用到這些指令
+- 調整 Bedrock 和 Vertex 上的 `/model`：除了用 `ANTHROPIC_DEFAULT_OPUS_MODEL` 等設定固定的版本外，也會列出更舊的版本；若想自訂清單，請使用 `modelPicker`
+- 調整 macOS 受管理偏好設定描述檔（managed preferences profiles）：`Settings` 底下的 `cleanupPeriodDays` 和 `desktopSessionCleanupPeriodDays` 會再次被忽略，與 2.1.341 之前相同。請把它們設在 `Settings` 之外
+- 調整 macOS 上的 computer use：當你輸入新的 prompt 時，Claude 又可以使用你在過去 24 小時內允許的 app
+- 調整沙盒，改為在你的 PATH 中尋找 `@anthropic-ai/sandbox-runtime`；如果 Java 工具失去網路連線，請用 `--prefix ~/.npm-global` 重新安裝
+- 調整（破壞性變更，自 2.1.283 起）：含有無效值的受管理 `sandbox` 設定不再被忽略，可能會限制指令或導致無法啟動。`claude doctor` 會列出大部分這類值
+- 給 Workforce Identity 管理員的調整：在大家更新之前，請先在你的身分提供者（identity provider）註冊以 `/gateway-sign-in/callback` 結尾的重新導向位址，否則使用者無法登入
+- 給 Claude Desktop 管理員的調整：當只有 `allowedWorkspaceFolders` 啟用沙盒時，Code 分頁中的沙盒指令又可以讀取已儲存的 SSH 和雲端登入資訊
+- Windows：調整 `claude purge`，在少數環境下（例如 `~/.claude` 連結到網路共用磁碟）會保留資料並以狀態碼 1 結束，輸出中會列出需要手動刪除的項目
+- Self-hosted runner：新增 log 訊息與指標，記錄 session 啟動時每個步驟花費的時間，以及失敗的 `PreToolUse` hook 沒有檢查到的工具呼叫
+- Self-hosted runner：新增警告，會在 Anthropic 不再嘗試為某個 session 啟動 runner，以及 `--exec-path` 指向無法執行的檔案時提醒你
+- Self-hosted runner：修正使用 `--push-outcome-on-release` 的 session 在 push 很慢之後遺失 commit 的問題
+- Self-hosted runner：修正 runner 遇到無法處理的輸出就結束，以及接下沒有可用暫存資料夾的 session 的問題；有 work order 的 runner 現在會持續嘗試註冊
+- Self-hosted runner：調整在保留的磁碟上、搭配 `--push-outcome-on-release` 恢復的 session：舊的檔案副本可能會在你 commit 時蓋掉同事的修改。請每個 session 使用新的磁碟
+- Self-hosted runner：調整（破壞性變更）Claude Code 傳給 git 的內容。如果你用自己的 `git` 腳本取代 git，而它會阻擋不認識的內容，session 和 plugin 安裝可能會失敗
+- Self-hosted runner：調整（破壞性變更）在 macOS 和 Linux 上誰能編輯 runner 的 `--base-dir`：其他沙盒 session 必須從該目錄啟動，或在使用者或受管理設定中允許它
+- Self-hosted runner：調整（破壞性變更）使用 `--hooks-dir` 的 runner：如果該資料夾卡住或出錯超過 60 秒，runner 或 session 現在可能會啟動失敗
+- Self-hosted runner：調整（破壞性變更，自 2.1.283 起）wrapper 的 `--system-prompt` 或 `--append-system-prompt` 文字，現在會附加到伺服器的 prompt 之後。若要取代它，請使用該 flag 的 `-file` 形式
+- Self-hosted runner：調整（破壞性變更，自 2.1.283 起）在會檢查 TLS 的 proxy 後方使用 Anthropic 管理的 git 時：請將 `GIT_SSL_CAINFO` 設為它的 CA 檔案，因為 `GIT_SSL_NO_VERIFY` 可能不再足夠
+- Self-hosted runner：調整 `--push-outcome-on-release`：很慢的 push 最多可能佔住 session 15 分鐘。請給 runner 至少 110 秒的時間來停止
+- Self-hosted runner：調整隨需（on-demand）runner：它們會持續嘗試註冊，期間 `/healthz` 不會回應。請把 liveness probe 的時間設為兩分鐘以上
+- Self-hosted runner：調整主機 `settings.json` 中的背景 hook：即使專案列出相同的 hook，它也會執行；請只在一個地方列出，否則可能會執行兩次
+- Self-hosted runner：調整你的警報可能會比對的 log 訊息：runner 結束時請找 `account workload drained`，另外也請找 `RefreshToken call:` 和 `IssueSessionToken call:`
+- [VSCode] 新增讓 Claude 查看你最近的終端機指令及其輸出，以及列出你已開啟分頁的工具；可用權限規則設定每個工具要先詢問，或直接關閉
+- [VSCode] 修正在權限提示下輸入訊息後連按兩次 Enter，會直接核准該請求的問題
+- [VSCode] 修正 session 列表在每次開啟視窗時都會啟動你的 MCP server 並執行 session hook 的問題
+- [VSCode] 修正 Claude 讀取超大檔案的一部分時視窗會凍結的問題
+- [VSCode] 修正在 Claude 面板輸入 `/model` 時，沒有為新的聊天儲存該模型的問題
+- [VSCode] 修正 Bedrock、Vertex 和 Foundry 上的模型選擇器會停在帳號無法使用的模型的問題
+- [VSCode] 修正當某個聊天的權限提示自行關閉時，它會搶走你正在輸入的檔案或聊天的鍵盤焦點的問題
+- [VSCode] 修正在已登入另一個組織時，登入你公司組織會被拒絕的問題，以及 MCP server 的「Reopen sign-in page」會導向無效頁面的問題
+- [VSCode] 改善 Claude 回覆時的 CPU 使用量，以及開啟長且已壓縮（compacted）的 session 的速度
+- [VSCode] 改善在較矮的聊天面板中的權限提示與問題：No 和 Submit 比較不會跑到畫面外
+- [Claude Code on the web] 在大多數新的雲端與 Remote Control session 中，為執行中的 subagent 面板新增訊息輸入框（Remote Control 需要 Claude Code v2.1.339 或更新版本）
+- [Claude Code on the web] 為管理員新增「Retry on any runner」選項，適用於自架環境中排隊的 session 因先前失敗過的 runner 而被排除在外的情況
+- [Claude Code on the web] 修正在雲端 session 中，Claude 工作時按 Add repository，側邊面板什麼都不顯示的問題；現在你選的儲存庫會立刻出現在那裡
+- [Claude Code on the web] 改善 /autocompact：你設定的大小現在會儲存下來，套用到同一模型下大多數之後的雲端 session（在終端機或 VS Code 中需要 v2.1.340 或更新版本）
+- [Claude Code on the web] 改善單次、Run now 和 API 觸發的排程任務執行：多數在啟動時遇到暫時性問題的執行，現在會重試而不是直接失敗
+- [Claude Code on the web] 改善當 Claude 無法存取你想在雲端 session 使用的儲存庫時顯示的卡片：現在可以點出儲存庫名稱，而「See how to fix」會開啟 GitHub 存取權限的檢查
+- [Claude Code on the web] 改善因 GitHub email 未驗證而無法載入儲存庫或分支時的訊息：現在會連結到 GitHub 的 email 設定
+- [Remote Control] 在 claude.ai/code 的模型選單中新增 Fast mode 開關，會顯示在可使用 fast mode 的 session 中（需要 Claude Code v2.1.340 或更新版本）
+- [Claude Tag] 將 Slack 中的 Claude Tag 在 Team 和 Enterprise 方案上從 beta 改為正式推出（generally available）
+
 ## 2.1.341
 - 新增 `customHeadersHelper` 設定，可以指定一個指令，幫送往模型的 HTTP 請求加上 header，適合需要短效 token 的 gateway
 - 修正當 `"defaultMode": "default"` 寫在 managed 或使用者設定最上層時，session 卻以 auto mode 啟動的問題；現在會以手動模式啟動
