@@ -2,6 +2,112 @@
 
 > 此文件由 AI 自動翻譯，僅供參考。原文請見 [CHANGELOG.md](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)
 
+## 2.1.348
+- 新增 `UserPromptSubmit` hook 輸入中的 `attachments`：包含隨提示一起送出的圖片與文件，每張圖片都附有檔案路徑
+- 新增全螢幕模式下選取文字與開啟連結的快捷鍵：在空白提示符按 `Shift+Left` 會出現游標供你開始選取，按 `Ctrl+]` 則開啟游標所在的連結
+- 新增 `CLAUDE_CODE_RESTORE_CONFIG_FROM_BACKUP`：設定後，`claude -p` 會從最新的完好備份還原損毀的 `~/.claude.json`，而不是直接結束
+- 新增警告：當 `claude -p` 在 managed hook 無法執行、逾時（timeout）或回傳無效 JSON 的情況下仍繼續執行時，會在 stderr 顯示警告（Windows 上僅限在終端機中使用文字輸出時）
+- 螢幕閱讀器（screen reader）模式的權限提示新增備註欄位。先選好選項，再按 Tab
+- Windows：新增檢查機制，直接在 Git Bash 指令中輸入 `rm` 你的家目錄時會被拒絕；但腳本、`bash -c` 或 PowerShell 裡的不在此限
+- 修正部分 HTTP MCP server 在短暫斷網後遺失工具的問題（2.1.347 引入的迴歸（regression））
+- 修正在 gateway 或雲端 proxy 後方使用較新模型時，每則訊息都失敗的問題：該 proxy 會以 403 拒絕新的 beta header 並指名該 header（2.1.347 引入的迴歸）
+- 修正 Claude 在 app 重新啟動或你重新開啟 session 後，會重啟你已停止的背景指令、agent、monitor 或 MCP 呼叫的問題
+- 修正 Claude 在達到用量上限時，每次被背景指令、排程任務、teammate 或其他通知喚醒，都會重複顯示用量上限訊息的問題
+- 修正在 `/compact` 或 `!` 指令執行期間輸入的訊息，會被拆成一則一個 turn 分開送出的問題
+- 修正在 2.1.341 至 2.1.346 開始的對話中，你要求 Claude 記住密碼和驗證碼後，Claude 卻把它們從 auto memory 移除的問題
+- 修正 auto mode 會擋下你剛在終端機、VS Code 或 Claude Desktop 的 Code 分頁核准的計畫步驟的問題
+- 修正 auto mode 僅因你的 `PreToolUse` 或 `PermissionRequest` hook 提到 `package.json` 之類常見的專案檔案，就拒絕 Claude 對它們的第一次編輯的問題（2.1.346 引入的迴歸）
+- 修正 auto mode 把某些不會刪除任何東西的 Bash 指令誤判為危險刪除而拒絕的問題
+- 修正在被告知「等背景 subagent 完成後再繼續」時，Claude 會無限期等待的問題
+- 修正 gateway 後方的 auto mode，在 session 後段遇到 gateway 以無說明的 400 或 422 拒絕時，同一則訊息最多被送出 13 次的問題（2.1.347 引入的迴歸）
+- 修正 subagent 回報時，緩慢的 commit 或 push 被移到背景執行，而失敗的 commit hook 可能抹掉 Claude 後續編輯的問題
+- 修正在 auto mode 以外，恢復的 session 在 gateway 後方的非 Claude 模型需要先前的思考內容時，每則訊息都以 400 失敗的問題（2.1.347 引入的迴歸）
+- 修正在壓縮（compaction）之後立刻恢復的 session 會覆寫先前檔案備份，導致回溯程式碼時還原成錯誤內容的問題
+- 修正雲端與 `claude remote-control` session 中的回溯（rewind）問題：回溯到 `/compact` 之前的動作在 session 重新啟動後會失效，以及部分回溯在伺服器實際上沒有儲存時卻被回報為已完成
+- 修正在你於 Claude 讀取檔案時中止它之後，Claude 仍可能覆寫它沒看過的 notebook，或在舊版模型上覆寫任何檔案的問題
+- 修正中止 `gh` 呼叫會打斷它更新 token 的過程，導致 Claude Code 讓你登出 GitHub CLI（`gh` 2.103+）的問題；在 Linux 上使用 `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` 時，還需要更新到 `gh` 2.104+
+- 修正 session 重新命名或自動產生的標題有時會變回舊名稱，以及背景 session 在第一個 turn 之後被重新命名的問題
+- 修正在連線緩慢或忙碌的容器中，全螢幕模式下滑鼠移動會中斷 Claude，或把 `35;61;29M` 之類的文字打進提示符的問題
+- 修正高表格在串流過程中欄寬改變時，於非全螢幕模式的 scrollback 中遺失或重複文字的問題
+- 修正復原（`Ctrl+_`）會把貼上、補全或歷史選取連同先前輸入的文字一起移除，以及在對話框之後沒有作用的問題；現在它也能還原被你已送出的回溯提示取代的草稿
+- 修正按 `↑` 後再開啟對話框或按 `Ctrl+O`，寫到一半的提示會遺失，以及按 `↑` 叫回被中止的提示時沒有帶回其圖片的問題
+- 修正暫存（stash）的 `!` 或 `/` 指令會自行回到提示符，並與下一行輸入的內容一起執行的問題；現在它會等你按 `Ctrl+S`
+- 修正貼上圖片後換行時，提示符會多出一個多餘空格的問題（anthropics/claude-code#91929）
+- 修正 plugin marketplace 更新時，會刪除你放在 marketplace 資料夾中尚未推送的變更的問題；這些變更現在會先移到 `~/.claude/plugins/.trash` 保留一段時間
+- 修正 plugin 自動更新時，會把運作正常的 plugin 換成 npm 套件無法安裝的版本的問題
+- 修正在 macOS 上，當 Apple 的 git 把 HTTPS 登入資訊存在 keychain 時，私有儲存庫中的 `git-subdir` plugin 無法安裝的問題
+- 修正 `~/.claude` 中的自訂 agent、command 與 output style，在重新載入耗時超過 3 秒時會從執行中的 session 消失的問題
+- 修正在 `/branch` 之後，或把 session 複製到另一個帳號後，Claude 傳訊息給先前的 subagent 時出現「No transcript found for agent ID」的問題
+- 修正部分 workflow 會立即失敗並出現「parallel() expects an array of functions, not promises」錯誤的問題
+- 修正執行 `/cd` 後，subagent 沒有取得新資料夾的 `CLAUDE.md`，以及 `InstructionsLoaded` hook 沒有針對該資料夾的 `CLAUDE.md`、`AGENTS.md` 與規則觸發的問題
+- 修正當 shell 啟動檔（例如 `.bash_profile`）會切換目錄時，Bash 指令有時在錯誤資料夾中執行的問題
+- 修正在 macOS 與 Linux 上，沙盒（sandbox）內的指令執行後，符號連結（symlink）的 `.git/hooks` 或設定檔有時會被刪除的問題；現在會改為重新命名，且 Claude 會告知你
+- 修正在 macOS 與 Linux 上，中止 status line、hook 或 shell 指令時，有時會終止另一個剛好被分配到相同 process ID 的無關程序的問題
+- 修正 connector 的伺服器拒絕設定訊息時，有時會沒有任何工具的問題
+- 修正在互動式 session 中，claude.ai connector 被位址相同、但你尚未登入的 plugin MCP server 隱藏的問題
+- 修正 MCP server 表單的問題：部分表單在登入或重新連線後被取消、伺服器取消後第一個表單仍維持開啟，以及表單開啟期間 HTTP 工具呼叫在 60 秒後逾時
+- 修正在 Microsoft Foundry 上，部署使用預設名稱時，`claude-haiku-4-5-20251001` 這類帶日期的模型 ID 會失敗的問題
+- 修正 `anthropic-user-profile-id` 自訂 header 在 Amazon Bedrock 上（包含透過 `claude gateway`）無效的問題：現在對支援的模型，該 ID 會放在請求本文（request body）中
+- 修正對以 IP 位址指定的 collector 透過 gRPC 加 TLS 進行 OpenTelemetry 匯出的問題
+- 修正 `CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY` 沒有限制單次回覆中同時執行的工具呼叫數量的問題
+- 修正 Read 工具對許多沒有位元組順序標記（byte-order mark）的 UTF-16 檔案顯示亂碼的問題
+- 修正在使用較新版 GitHub CLI 的雲端 session 中，`/code-review <number>` 會審查目前簽出（checkout）的分支，而不是指定的 pull request 的問題
+- 修正 `/permissions` 與 `/config` 在設定檔無法寫入時，仍顯示已完成變更的問題
+- 修正 `claude purge` 會默默留下位於專案資料夾外的 git worktree 對話紀錄的問題；現在會對這些紀錄顯示警告
+- 修正在 macOS 27 上，Claude in Chrome 設定會無限等待，以及 `/chrome` 把已安裝的擴充功能顯示為未偵測到的問題
+- 修正在沒有安裝 `gettext` 的 Fedora 上，輸入未知指令會不斷啟動 shell 直到記憶體耗盡的問題（anthropics/claude-code#115140）
+- 修正螢幕閱讀器模式下，Claude 回覆中的連結沒有顯示其位址的問題
+- 修正在螢幕閱讀器模式與 Terminal.app 中，資料夾信任提示沒有顯示安全指南位址的問題
+- 修正螢幕閱讀器模式下，`/tasks` 中 shell 與 agent 頁面的計時器每秒重繪一次的問題
+- 修正螢幕閱讀器模式下，選單文字欄位中 Ctrl+Backspace、Option+Delete 與 Ctrl+W 無法刪除一個字的問題
+- 修正螢幕放大器（screen magnifier）在 `/diff` 與其他 plugin 面板中不會跟隨選取列的問題。設定 `CLAUDE_CODE_ACCESSIBILITY=1` 後，游標現在會移到該列
+- Linux：修正 `pkill -f` 會結束執行它的 Bash 指令，以及 `pgrep -f` 會找到該指令自己的 shell 的問題
+- Linux：修正當檔案可寫入但所在資料夾為唯讀（例如在沙盒中）時，`~/.claude.json` 無法儲存，且首次執行設定會重複出現的問題
+- Remote Control：修正 `claude remote-control` 每次啟動都會重新開啟已封存的 session，以及在管理員已允許後仍拒絕執行的問題
+- Remote Control：修正在你的登入已過期時，刪除背景 session 有時會讓你登出的問題（2.1.347 引入的迴歸）
+- Windows：修正在 Claude 執行 shell 指令期間，編輯器與腳本在儲存大型檔案，或在速度緩慢的 Git 儲存庫中移動或重寫檔案時，大多數會失敗的情況
+- 改善灰色文字，以及淺色主題中彩色文字的對比度
+- 改善 auto mode 擋下指令後的提示：含管線（pipe）或 `&&` 的指令現在可以在整個 session 中允許，而不只是允許一次
+- 改善 `claude -p` 與 `dontAsk` 模式：當權限規則允許某個程式，但不允許透過 `xargs` 執行時，Claude 現在會直接執行該程式，而不是放棄
+- 改善外掛 skill 很多的 session 的啟動時間，在慢速磁碟上效果最明顯
+- 改善桌面版與網頁版的 Remote Control 與雲端 session：現在會顯示分支落後基底分支多少，以及其 pull request 何時有新的 commit 可以拉取
+- Windows：改善在部分 Git Bash 啟動需要超過 10 秒的慢速電腦上的 Bash 指令速度；在這類電腦上，`ssh` 現在需要 SSH agent 才能使用有設定密碼短語（passphrase）的金鑰
+- 變更 `/code-review` 在終端機與雲端、使用 Opus 5.5 與 Fable 且低於最高 effort 時的行為，改為尋找遺漏的 bug 並隱藏次要的發現；使用 `--include-nits` 或 `--include-pre-existing` 可顯示它們
+- 變更 auto memory：`MEMORY.md` 不再被當作 Claude 必須嚴格遵守的指示；嚴格的規則請放在 `CLAUDE.md`
+- 變更 VS Code 與 `claude -p`：在 Claude 方案的對話要改用 Console API key 繼續之前會先停下來。要繼續的話，在 VS Code 中使用 `/fork`，或在 `claude -p` 中使用 `--fork-session` 或 `--allow-account-switch`
+- 變更 OpenTelemetry 的成本、token 與 API 請求資料：登入 Claude 時，會標明第三方 plugin 及其 skill 的名稱；若不想包含這些名稱，請設定 `OTEL_LOG_TOOL_DETAILS=0`
+- 變更在掛載 `.credentials.json` 的容器中登出的行為：現在也會登出主機，並清除其已儲存的 plugin 密鑰
+- 變更 `claude -p` 與管線（piped）執行：skill 與 command 中使用管線參數（超過一個單純單字）的 `!` shell 行，改由 Claude 自行執行；請改在提示中傳入你信任的參數
+- 變更沙盒、雲端與 Remote Control session 中的 diff 檢視：對於會被儲存庫自身 git filter 修改的檔案（例如使用 `nbstripout` 的 notebook），不再顯示內容
+- 變更 Artifact 工具：可發佈的頁面與檔案上限提高到 23 MiB，原本頁面與文字檔為 16 MiB，其他檔案為 15 MiB
+- Mods：變更 `ui.offer`，使其在產生提示建議（prompt suggestion）之前也會觸發，讓 mod 可以拒絕該建議；比對 `place: "toast"` 即可只接收 toast
+- Self-hosted runner：新增 orchestrator 指標，用來顯示所有 `spawn-runner` hook 名額何時被佔滿，以及無法回報給 Anthropic 的失敗
+- Self-hosted runner：修正下載失敗的儲存庫會留在磁碟上並把磁碟塞滿的問題
+- Self-hosted runner：修正在 Gerrit 或較舊的 git server 準備大型儲存庫時，`git fetch` 兩分鐘後就被切斷的問題；現在最多會等十分鐘
+- Self-hosted runner：修正在以 403 回應其安全檢查的 gateway 後方，auto mode 的 turn 因驗證錯誤而失敗的問題
+- Self-hosted runner：變更（破壞性變更（breaking））`--nested-model-access` 恢復為 2.1.346 的行為：在 server-managed 設定或 Anthropic-managed git 下，沒有巢狀模型存取
+- Self-hosted runner：變更（破壞性變更）未經 workspace trust 的 git 讀取，現在會略過 clone 的大部分 filter，但不包含一般的 Git LFS：diff 可能失敗或顯示不存在的編輯。部分複製（partial clone）可能需要完整 fetch
+- Self-hosted runner：變更（破壞性變更）這些讀取在 `.git/index` 或 `.git/objects` 項目為符號連結時會失敗，且在 `timeout` 之類的前綴之後以及在 Windows 上，執行 `git ls-remote` 前會先詢問
+- Self-hosted runner：變更（破壞性變更）這些 git 讀取對你自己的 `git` wrapper 的要求：它必須允許 `--exec-path`、`rev-parse` 與 `config`，並傳遞 `PATH` 與 `GIT_*` 變數
+- [VSCode] 新增：在 auto 或 bypass permissions 模式下，Claude 透過 Bash 指令變更的檔案會加入 Review Session Changes（僅限 Git 儲存庫）
+- [VSCode] 修正權限提示被誤答的問題：在訊息框中輸入數字、點擊聊天區後輸入文字再按 Enter，或在 Find 中按 Enter 都可能誤觸（anthropics/claude-code#116867）
+- [VSCode] 修正 session 忽略從狀態列選取的 Python 環境的問題
+- [VSCode] 修正在 Windows 的對應磁碟或 `subst` 磁碟上，你在同一個檔案中打字時 Claude 的編輯會遺失，以及回溯較晚的訊息時會刪除你在 Claude 編輯期間輸入但尚未儲存的文字的問題
+- [VSCode] 修正提議編輯（proposed edits）的問題：點擊聊天區後以 Save 關閉 diff 會遺失你的變更，以及按鍵被送到被 diff 蓋住的聊天區；diff 現在會開在該聊天區後方
+- [VSCode] 修正關閉再重新開啟 VS Code 時，Claude 分頁中尚未送出的提示有時會遺失的問題
+- [VSCode] 修正 Claude 移到子資料夾後，回覆中的檔案連結會開啟另一個資料夾中的同名檔案，以及在 Remote Control 下指向該子資料夾的連結無法開啟的問題
+- [VSCode] 修正 Claude 在編輯過部分選取的程式碼後，仍把它當作目前內容，以及你已從訊息框移除的選取內容在接受或拒絕編輯後又跑回來的問題
+- [VSCode] 修正連接 Claude in Chrome 時，session 被以瀏覽器自動化命名標題的問題
+- [VSCode] 變更登出時也會關閉開啟中的聊天的 Remote Control；登入後可用 `/remote-control` 再開啟
+- [VSCode] 變更新外觀：你的訊息顯示為靠右的氣泡，選取的程式碼、終端機輸出與瀏覽器分頁則以 chip 的形式放在氣泡內
+- [Claude Code on the web] 新增 Copy conversation 按鈕，出現在部分雲端與 Remote Control session 中，當複製長對話會漏掉部分訊息時提供
+- [Claude Code on the web] 新增 `/memory` 到部分雲端 session，會顯示該 session 載入的 `CLAUDE.md` 檔案
+- [Claude Code on the web] 修正 self-hosted 環境的管理員詳細資料中，session 在其 runner 停止回應後仍顯示為 Active 的問題；現在會顯示「Runner not responding」
+- [Claude Code on the web] 改善 self-hosted 環境的管理員詳細資料：現在會指出沒有 runner 連線而排隊中的 session，或在啟動失敗後等待重試的 session
+- [Remote Control] 修正你在桌面 app 讀過 Claude 的回覆後，session 在手機上常常仍標示為未讀的問題
+- [Claude Tag] 修正 Claude 代表他人在另一個 Slack thread 或頻道發文時，會通知到那些人的問題；現在貼文會連結到他們的個人檔案，而不是提及（mention）他們
+- [Claude Tag] 修正由 bot 發起的 Slack thread 中，pull request 描述經常沒有標明是誰標記了 Claude 的問題
+
 ## 2.1.347
 - 新增 `/eval-builder`（付費 Claude 方案的 beta 功能），可以拿你過去的 pull request 來測試 `/code-review`，看看修改 `REVIEW.md` 有沒有幫助
 - 新增提示：當 auto mode 擋下某個動作、而 Claude 在沒執行它的情況下停住時，會跳出提示讓你放行。如果是終端機裡的指令，按 `ctrl+x y` 代表永遠允許，按 `ctrl+x o` 代表只允許這一次
