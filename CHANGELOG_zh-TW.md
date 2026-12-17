@@ -2,6 +2,120 @@
 
 > 此文件由 AI 自動翻譯，僅供參考。原文請見 [CHANGELOG.md](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)
 
+## 2.1.352
+- 新增 `/code-review --stack`，可以一次 review 一條分支和它所堆疊（stacked）的所有上游分支，結果會依分支分組。搭配 `--comment` 時，每個發現會留在各自分支的 pull request 上
+- 設定檔現在支援針對 MCP 工具的單一參數設定 deny 和 ask 規則，例如 `mcp__github__create_pull_request(repo:acme*)`
+- 新增 `pluginRedirects` 受管理設定（managed setting）：組織可以把使用者從某個 plugin 導向自己管理的 marketplace 裡經過審核的副本，並保留原本的啟用狀態和非機密選項
+- `/diff` 新增分頁，可切換 session 涉及的各個 repository（例如用 `/add-dir` 加進來的），也支援在包含多個 repository 的資料夾中啟動的 session
+- 新增 `sandbox.network.allowLocalPorts`，讓 macOS 上沙盒（sandbox）內的指令可以連到特定的 localhost 連接埠
+- 在 Google Cloud 上的 Claude Models（由 Anthropic 管理）新增 fast mode（`/fast`），支援 Opus 5.5 和最新的 Fable，Claude Desktop 除外；若被拒絕會退回標準速度
+- 新增 `OTEL_LOG_TOOL_NAMES`，可在 OpenTelemetry 的 tool、`skill_activated` 和 `plugin_loaded` 事件中記錄 MCP、skill 和 plugin 的名稱，不包含工具輸入內容
+- `/claude-api` skill 新增 Rust 支援：在 Rust 專案中，Claude 現在會使用 Anthropic SDK for Rust，而不是建議用 cURL
+- 當 `CLAUDE_CONFIG_DIR` 以 `~` 開頭時，啟動時會顯示警告：`~` 不會被展開，所以每個專案都會有自己的設定資料夾
+- 當 macOS 的檔案監控服務佔用過多記憶體，或是你的 shell 即使不載入啟動檔也啟動很慢時，`/doctor` 和 `claude doctor` 現在會顯示警告
+- 修正在 `/compact` 之後要求 Claude 前往另一個網站時，Claude in Chrome 比以前更常取代你正在填寫的頁面的問題（2.1.349 引入的迴歸（regression））
+- 修正在本身是 git repository 的家目錄底下，git 指令每次都要詢問的問題：提示現在會列出一個指令，讓你信任該 repository 並不再被詢問（2.1.349 引入的迴歸）
+- 修正當 `CLAUDE_CODE_SHELL` 是會啟動純 `sh` 的包裝腳本時，Bash 輸出出現 `builtin: not found` 的問題（2.1.348 引入的迴歸）
+- 修正設定 shell 變數的 Bash 指令（例如 `X=1; ls`）在 session 初期短暫跳出權限詢問（或在 `-p` 模式下被拒絕）的問題（2.1.333 引入的迴歸）
+- 修正 npm 更新在下載中斷時，會把可用的 Claude Code 換成無法啟動的版本的問題
+- 修正 headless、SDK 和雲端 session 在恢復（resume）時遺失先前對話的問題，例如在空訊息或背景工作的回報之後
+- 修正在 Claude 工作中執行 `/clear` 後送出的訊息會遺失的問題
+- 修正在指令或編輯已開始後按 Esc，Claude 卻被告知該指令或編輯被拒絕，進而可能重複做一次工作的問題
+- 修正 workflow agent 在使用額度重置後，或在你恢復 workflow 時從頭開始的問題；現在可以從中斷處繼續
+- 修正 `claude -p` 的結果只包含 Claude 回答的最後一段，或在回覆以思考（thinking）結尾時內容為空的問題（anthropics/claude-code#117290、anthropics/claude-code#117229）
+- 修正移除 worktree 時，會刪除掛載在其中的磁碟或資料夾內檔案的問題（Linux 和 WSL）
+- 修正 `claude purge` 會刪除路徑相似的其他專案 session 的問題，例如清除 `my-app` 時誤刪 `my_app`；兩者共用的記憶（memory）仍會被刪除
+- 修正使用 `←`、`/background` 或離開對話框把 session 移到背景時，從未存到磁碟的對話會遺失的問題；現在 session 會保持開啟並說明原因
+- 修正用 `claude --bg --resume <id>` 建立的背景副本，在第一個回合（turn）之前重新啟動會遺失對話的問題
+- 修正在 Bedrock、Vertex、Foundry 和 gateway 上，以及關閉 telemetry 時，一則超長訊息會導致之後每則訊息都出現 "Prompt is too long" 失敗的問題
+- 修正超長 session 的對話紀錄（transcript）膨脹到好幾 GB 且恢復很慢的問題，原因是每次 compaction 都會再存一份完整的工具呼叫清單
+- 修正 Claude Desktop 的 session 會覆寫 `~/.claude.json` 中已登入帳號的問題，這可能讓同一台機器上的終端機或 VS Code session 切換到另一個帳號或組織
+- 修正當其他程式啟動 Claude Code、在第一個回答後立刻停止它，而你的登入正在更新時，被登出的問題
+- 修正在另一個 session 更新登入後，從 claude.ai 同步的 skill 出現 "Unknown skill" 失敗的問題，以及在登入兩個帳號或組織的電腦上，同步的 plugin 消失的問題
+- 修正在 claude.ai 重新登入 connector 之後，新 session 仍顯示 connector 需要驗證的問題
+- 修正在同時儲存了 Console key 或 `ant auth login` profile 時，過期的 claude.ai 登入顯示 "This session belongs to another account" 的問題
+- 修正已結束的訂閱被回報為 "Your organization has disabled Claude subscription access"，或在 `/model` 中顯示原始的 "OAuth authentication is currently not allowed" 錯誤的問題
+- 修正部分訂閱登入顯示為 "Claude API"，以及訊息把其實是你自己的花費上限或使用額度（usage credits）設定怪到組織頭上的問題
+- 修正 Claude apps gateway 的 session 預設使用 Opus 4.7 和 Sonnet 4.6，而不是 gateway 提供的最新 Opus 和 Sonnet 的問題
+- 修正當 `ANTHROPIC_BASE_URL` gateway 拒絕最新模型時，Default、`opus` 和 `sonnet` 模型每個回合都失敗的問題；現在會退回上一個模型
+- 修正在 Claude API、Bedrock、Vertex 和 Foundry 上，當 agent 的 `model: opus`（或其他系列）不可用時 `claude --agent` 會失敗的問題；現在會降級到較舊的模型
+- 修正在一次送出整個呼叫輸入（而非分段串流）的 gateway 後面，工具呼叫因缺少參數而失敗的問題（anthropics/claude-code#117301）
+- 修正 `CLAUDE_CODE_EXTRA_BODY` 在支援思考的模型上關閉 thinking 時會讓所有 prompt 失敗，以及在拒絕其 `thinking` 的模型上讓 WebFetch 和 prompt hook 失敗的問題（anthropics/claude-code#99832）
+- 修正桌面版 app、VS Code、`claude -p` 和 SDK 中的背景 subagent，在其指令或 Monitor 結束後，要等到主對話的第一個回合結束才會恢復的問題
+- 修正 subagent 在被 Claude 停止後拒絕繼續，因為它被告知你拒絕了它的指令的問題
+- 修正被停止的 subagent 所啟動的程式仍持續執行，以及在 Bedrock、Vertex 和 Foundry 上或關閉 telemetry 時，其他 agent 傳訊給 subagent 後它的結果遺失的問題
+- 修正被停止的 teammate 仍在執行其佇列中的工具呼叫的問題
+- 修正在背景 agent 執行時，你回答了 Claude 的問題後，session 仍顯示需要輸入的問題
+- 修正雲端 session 在你按下 Stop 後，因為有等待中的通知而自行開始新回合的問題；現在會在你的下一個回合之後才讀取
+- 修正 `/remote-control` 對話框開啟時，Remote Control 訊息沒有回應，以及 Claude 切換到子資料夾後，Claude 回覆中的檔案連結無法透過 Remote Control 開啟的問題
+- 修正 Claude 為自己排程的喚醒（wake-up）常被當成沒有人啟動的 `/loop` 執行的問題
+- 修正 `/goal` 超過回合數上限（例如「or stop after 20 turns」）仍繼續執行，或提早停止的問題
+- 修正 plan mode 在 Claude 尚未把計畫存到檔案時，要求你核准空白計畫，以及核准計畫時遺失貼在核准提示中的圖片的問題
+- 修正以「clear context」核准計畫後，Claude 沒有被告知其工作目錄、模型、工具、agent 和 skill 就開始的問題
+- 修正在 `/goal`、`!` 指令或 MCP prompt 之後的第一個回合，沒有帶上 plan mode 指示就開始的問題
+- 修正 `/compact` 和自動 compaction 會清除經典渲染器（classic renderer）畫面上訊息的問題；現在這些訊息會保留在 scrollback 中，螢幕閱讀器模式除外
+- 修正在 macOS 和 Linux 的全螢幕模式下，檔案編輯後或捲動離開再捲回來時，spinner 和經過時間凍結的問題
+- 修正輸入帶有重音符號、日文、中文、韓文或西里爾字母的指令或 skill 名稱時，`/` 選單會關閉的問題
+- 修正在 tmux 3.7 中，某些 emoji 之後字母消失，以及背景 session 每次小變動就重繪整個窗格（pane）的問題
+- 修正在設定好 mise 的情況下，執行 `source ~/.zshrc` 或 `source ~/.bashrc` 後，未知指令錯誤不斷循環重複的問題
+- 修正在 macOS 上，當資料夾中有檔案只存放在線上時，Grep 重複執行已完成的搜尋，且有時會遺失結果的問題
+- 修正當受管理設定中的 `PreToolUse` hook 回傳的 `updatedInput` 含有該工具沒有的欄位時，內建工具呼叫被拒絕的問題
+- 修正在 VS Code 和桌面版 app 中，若伺服器管理的設定尚未快取，由這些設定啟用的 plugin 載入時缺少其 MCP server、skill 或 agent 的問題
+- 修正伺服器管理的 `autoCompactWindow` 在沒有快取受管理設定就啟動的 session 中被忽略的問題；執行中的 session 現在也會跟隨受管理視窗的變更
+- 修正 `/reload-plugins` 不會重新啟動啟動失敗的 plugin 本地 MCP server，以及滑鼠點擊無法移動 plugin 輸入欄位游標的問題（anthropics/claude-code#116701）
+- 修正在 `--settings` 開啟沙盒時，`/sandbox exclude` 被拒絕的問題（anthropics/claude-code#98592），以及 macOS 沙盒封鎖 Keychain 時 `claude doctor` 沒有任何輸出的問題
+- 修正當你送出新訊息打斷 Claude 時，它會重複執行 connector 動作（例如寄送電子郵件）的問題
+- 修正在以 `CLAUDE_CODE_DISABLE_AUTO_MEMORY` 或 `--safe-mode` 關閉 auto-memory 的情況下恢復的對話中，Claude 仍會儲存記憶的問題
+- 修正在 Opus 5.5 及更新的模型上，當你對危險的 `rm` 或對重複被封鎖後 auto mode 的提示回答 No 之後，Claude 看不到指令被標記原因的問題
+- 修正當 assistant 回覆之後接著一則 `content` 為空的使用者訊息時，`claude -p --input-format stream-json` 失敗並出現 "This model does not support assistant message prefill" 的問題
+- 修正 `claude setup-token` 在窄終端機中輸出的 token 被換行，導致複製後的 token 無法登入的問題
+- Windows：修正當防毒、備份或同步軟體短暫鎖住對話紀錄檔時，對話歷史遺失訊息的問題
+- Windows：修正在 Monitor 或 `npm run` 被停止後，`tail`、`grep` 和 dev server 等程式仍持續執行的問題
+- Windows：修正在工作目錄底下的資料夾中搜尋時，Glob 和 Grep 對 `src/*.ts` 這類 pattern 找不到任何東西的問題
+- Windows：修正開啟背景 session 後，每一行的列都會再往左偏移一欄，直到視窗被調整大小的問題
+- 改善近期 macOS 版本的穩定性：在這些版本上，把文字貼到終端機可能導致系統結束 session
+- 改善 Claude apps gateway 後的 `/model`：現在會顯示 gateway 提供的 Opus、Sonnet 和 Haiku 版本
+- 改善 `/mcp`，現在會列出專案 `.mcp.json` 中待核准或被拒絕的 server，並說明各自該怎麼處理
+- 改善 Bedrock、Vertex、Foundry 和 gateway 上的 auto mode：對 subagent 動作的安全檢查現在會讀取你最近的訊息
+- 改善 macOS 和 Linux 沙盒中的 Node `fetch` 和 `https`：當它們連不上允許的主機時，Claude 會被告知改用 `NODE_USE_ENV_PROXY=1` 重試，而沙盒 auto-allow 現在接受這個設定
+- Windows：改善 Grep 和 Glob 的速度，改為重複使用同一個搜尋行程（process），包括在 Bedrock、Vertex 和 Foundry 上；若要退出，請設定 `USE_BUILTIN_RIPGREP=0` 並確保 `rg` 在 `PATH` 中
+- 更新 Claude apps gateway 預設值：若要停留在較舊的 Opus 或 Sonnet，請設定 `ANTHROPIC_DEFAULT_OPUS_MODEL` 或 `ANTHROPIC_DEFAULT_SONNET_MODEL`
+- 調整 `claude -p` 和 VS Code 中，Opus 5.5 與 Fable 在低於 max effort 時的 `/code-review`：改為尋找遺漏的 bug 並隱藏次要發現；用 `--include-nits` 或 `--include-pre-existing` 可以顯示它們
+- 調整 auto mode：即使有 ask 規則涵蓋，只要安全檢查標記為遞迴刪除就會封鎖，你可以允許被封鎖的指令；允許重試後才會開啟該規則的提示
+- 調整全螢幕捲動加速在 Terminal.app、Ghostty 和 Rex 中預設為關閉；將 `wheelScrollAccelerationEnabled` 設為 `true` 可重新開啟
+- 調整在 Bedrock、Vertex 和 Foundry 上或關閉 telemetry 時，當 subagent 有訊息，執行超過一分鐘的指令會移到背景（`claude -p` 和自架 runner 除外）
+- 調整 `PostToolUse` hook 對這樣被移到背景的指令，會看到沒有輸出的空成功結果；設定 `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` 可以避免，但會關閉所有背景工作
+- 調整使用自訂憑證或 TLS 設定的 Pro、Max 和 Ultra session：部分模型請求現在會使用 `/v1/messages/` 底下的路徑。Proxy 規則應該符合 `/v1/messages` 前綴
+- 預告變更（2027 年 1 月 5 日或之後）：所有在 proxy 或自訂 CA 後面的付費訂閱，都會把部分請求送到 `/v1/messages/` 底下的路徑。Proxy 規則應該符合 `/v1/messages` 前綴
+- 調整在 Remote Control、VS Code 和 Claude Desktop session 中，MCP server 事件的訂閱不再於 30 分鐘後結束
+- 將 `claude remote-control` 和 `claude ultrareview` 中的資料夾信任詢問改為預設停在 No 的選單
+- 調整 `claude plugin list --json`，對 plugin 的 `.mcpb` 或 `.dxt` server 顯示 `${user_config.*}` 預留位置（placeholder），與其他 plugin server 一致
+- 調整 Artifact 工具可發布的頁面和檔案大小上限，從 23 MiB 提高到 32 MiB
+- 調整第三方提供者上 Claude Desktop 的 Claude 分頁中，Sonnet 5.5 和 Haiku 5.5 的 auto-compact 視窗為 500K（原本是 1M）；管理員可以設定 `autoCompactWindow` 來變更
+- 移除實驗性的 `CLAUDE_CODE_ENABLE_XAA` MCP server 登入方式（`claude mcp xaa`、`--xaa`、`oauth.xaa`、`xaaIdp`）；這些 server 現在改用 `/mcp` 中一般的 OAuth 登入
+- Self-hosted runner：新增 log 警告，涵蓋損壞的 `managed-mcp.json`、無效的受管理設定、`settings.json` 中的 `mcpServers`（在那裡會被忽略），以及主機的 MCP server 失敗或需要登入的情況
+- Self-hosted runner：調整（破壞性變更，breaking）log 文字，請更新你的警報規則。`may be severed` 和 `NOT reaching the child` 已移除；請改找包含 `NOT delivered` 或 `never acked` 的 `WARNING` 行
+- Self-hosted runner：調整（破壞性變更，breaking）`EnterWorktree` 在啟用 workspace trust 時，會拒絕 submodule 或 session 一開始不包含的 repository；請使用 `cd`，或在你的包裝腳本中加上 `--add-dir <path>`
+- [VSCode] 在登入到期前最後 3 天顯示警告，並附上重新登入的連結
+- [VSCode] 修正修改含有方向標記（direction marks，例如希伯來文或阿拉伯文）文字的建議編輯後，出現 "string not found" 的問題（2.1.349 引入的迴歸）
+- [VSCode] 修正在另一個 session 選了其他模式後，重新載入或重新開啟的 session 離開 Manual 模式的問題
+- [VSCode] 修正在建議編輯遺留的分頁（例如從 Search 開啟的）中輸入的程式碼，在儲存時遺失的問題；該分頁現在是唯讀
+- [VSCode] 修正點擊 Claude Code 的終端機分頁、關閉 diff 分頁並選擇 Save 時，建議編輯被拒絕且你自己的修改遺失的問題
+- [VSCode] 修正 Claude Code 啟動期間視窗重新載入時部分 prompt 遺失，以及「stopped responding」通知遮住尚未送出文字的問題
+- [VSCode] 修正在使用額度用盡而停止的聊天，於視窗重新載入後自行開始新回合的問題
+- [VSCode] 修正安裝了某些其他擴充功能時，聊天啟動失敗並出現 "toUpperCase is not a function" 的問題（anthropics/claude-code#116393）
+- [VSCode] 修正遠端視窗被最小化後，出現錯誤的 "Diffs didn't load" 警告，以及工具呼叫上錯誤的 plugin 警告的問題
+- [Claude Code on the web] 新增警告：當你為雲端 session 選的 GitHub repository，是你的 GitHub 帳號可能無法存取或推送的
+- [Claude Code on the web] 為部分 Team 和 Enterprise 成員，在雲端 session 設定的 GitHub 步驟新增「Skip for now」按鈕，他們之前不連接 GitHub 就無法繼續
+- [Claude Code on the web] 修正在閒置而停止的雲端 session 中，編輯訊息、Rewind 和 side chat 經常失敗的問題；現在通常會重新啟動 session
+- [Claude Code on the web] 修正部分雲端 session 因第一次 clone 被中斷而缺少 repository 的問題；現在 session 通常會重新 clone
+- [Claude Code on the web] 修正 MCP server 向你索取輸入的表單，在重新載入雲端 session 頁面時消失，或在 session 等待時開啟卻沒顯示的問題
+- [Claude Code on the web] 修正部分雲端 session 在 Claude 等待它在背景啟動的 build 或測試時，在側邊欄看起來是閒置的問題
+- [Claude Code on the web] 調整當組織停用排程工作所用模型時的行為：例如 Sonnet 工作現在通常會改用最新的允許 Sonnet 執行，而不是切換到 Opus
+- [Claude Tag] 在 Slack 新增 effort 控制：提及 Claude 並加上 `!effort` 和等級（例如 `!effort xhigh`），即可設定它在該討論串中的投入程度
+- [Claude Tag] 在 access bundle 的允許網域中新增路徑 pattern，讓管理員可以只允許網域上的部分路徑
+- [Code Review] 修正部分新的 pull request 在 Claude 沒收到開啟通知時從未被 review 的問題；現在在不久後加上 label、reviewer 或編輯，就可以觸發 review
+
 ## 2.1.351
 - 錯誤修正與穩定性改善
 
