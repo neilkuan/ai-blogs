@@ -2,6 +2,145 @@
 
 > 此文件由 AI 自動翻譯，僅供參考。原文請見 [CHANGELOG.md](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)
 
+## 2.1.353
+- MCP server 提供的 Skills 現已正式推出（GA）
+- 在 `claude -p --output-format json` 新增 `earlier_results`：當背景工作觸發另一個 turn 時，會帶出先前各 turn 的回答
+- 新增 `ctrl+x d`，可拒絕被封鎖的網站或指令，並直接跳到下一個 prompt
+- 在 Ghostty 和 kitty 的全螢幕 transcript 中新增圖片縮圖（第三方供應商除外）；點擊即可放大，或設定 `CLAUDE_CODE_IMAGE_THUMBNAILS=0` 來關閉
+- 全螢幕模式新增 tooltip，滑鼠移到連結上會顯示連結位址（第三方供應商除外）
+- 在 Ghostty、kitty 和 foot 的全螢幕模式中，滑鼠移到按鈕與連結上會顯示手形游標（第三方供應商除外）
+- 新增 Claude Opus 4.1 的停用警告：該模型在 Bedrock 上將於 2027 年 1 月 8 日停用，在 Vertex 上已於 2026 年 9 月 14 日停用；請用 `/model` 切換模型
+- `claude doctor` 新增 Claude in Chrome 區塊，當你的組織政策停用它時會顯示出來，並標明對應的政策 key
+- `claude doctor` 在 macOS 和 Linux 上新增警告：偵測到你自己的設定中有 Windows 風格的 sandbox 路徑，或是受管理（managed）的 `sandbox.enabled: false` 把你自己的 sandbox 設定關掉了
+- Mods：`$.mcp.call` 新增 `{ asApp: true }` 選項，可呼叫標記為 app-only（`_meta.ui.visibility: ["app"]`）的 MCP 工具，這類工具對模型是隱藏的
+- 修正無效的受管理 `sandbox` 值（例如 `false`）會讓 sandbox 被開啟，並在 macOS 上封鎖所有網站的問題（2.1.352 引入的退化（regression））
+- 修正當外掛原本所在的 marketplace 不再列出它、且 `forceRemoveDeletedPlugins` 為開啟時，該 plugin 的設定、secrets 和資料會在受管理的 `pluginRedirects` 來得及搬移之前就被刪除的問題
+- 修正啟動 Claude Code 的資料夾被改名或移除後，subagent 會在空資料夾中啟動的問題（2.1.348 引入的退化）
+- 修正在其他地方 push 之後（例如 GitHub 的 Update branch），`--teleport` 拒絕切換到雲端 session 分支的問題：現在會改用該 session 自己的最後一個 commit（2.1.348 引入的退化）
+- 修正 Bash 工具中同時使用 `-prune` 和 `-delete` 的 `find` 指令會刪除被 prune 資料夾內檔案的問題（macOS 和 Linux）；這類指令現在會被拒絕執行
+- 修正在 `/resume` 進入沒有 checkpoint 的對話後，`/rewind` 會覆寫或刪除只有先前對話編輯過的檔案的問題
+- 修正在不重啟的情況下 resume 已壓縮（compacted）的 session 後，`/rewind` 在 macOS 和 Windows 上還原錯誤文字的問題；另外在 resume 的 session 中，也修正了會跳過你已收回的 prompt 所更動的檔案的問題
+- 修正 Claude 會覆寫你已儲存的小檔案編輯內容（在你 @-mention 該檔案的其他行之後），以及覆寫你在 Claude 讀取期間儲存的 Jupyter notebook 的問題
+- 修正 `claude purge` 會刪除與名稱相似的專案共用的 memory 和其他檔案的問題（現在會保留並列出這些檔案），以及會漏掉部分子資料夾 session 的問題
+- 修正當伺服器先關閉連線時（Python 的 `urllib` 就是如此），sandbox 中的指令會遺失 HTTPS 下載結尾資料的問題（anthropics/claude-code#99650）
+- 修正在 Bedrock、Vertex 和 Foundry 上，或關閉 telemetry 時，排隊中的訊息、背景任務的回報或啟用中的 `/goal` 會讓你已停止的工作重新啟動的問題
+- 修正 session 正在移到背景的同時關閉終端機，背景指令會被停止的問題
+- 修正用 Ctrl+X Ctrl+K 停止背景 agent 時，Claude 會漏掉已完成的背景指令和 agent 結果的問題
+- 修正回覆中途切換到 fallback 模型時，`claude -p` 和 SDK 回傳空結果的問題
+- 修正當背景工作或其他 session 的訊息觸發後續 turn 時，`claude -p --output-format json --json-schema` 缺少 `structured_output` 的問題
+- 修正 Claude 發出輸入（input）巢狀極深的工具呼叫後，對話中之後的每則訊息都會因 API 錯誤而失敗的問題
+- 修正 system prompt 只有空白字元時，每個 turn 都會因 400 錯誤而失敗的問題
+- 修正使用 `--tools ""` 關閉所有工具時，Claude 會編造工具呼叫和測試結果的問題
+- 修正你對其中一個排隊的工具呼叫回答 No 時，Claude 會被告知你拒絕了所有排隊中的呼叫；以及在桌面應用程式和 VS Code 中，你拒絕另一個呼叫時，Claude 會被告知你拒絕了正在執行的呼叫的問題
+- 修正 Claude 在短暫 `sleep` 或 Playwright 的 `browser_wait_for` 之後安排的工具呼叫，會在等待結束前就先執行，導致 Claude 看到過期的頁面或檔案的問題
+- 修正 auto mode 在 Opus 5 上執行時，因安全檢查失敗而拒絕部分動作的問題
+- 修正當設定拒絕內建的 `WebSearch` 或 `WebFetch` 時，Claude 在 auto mode 下不使用 MCP 的網頁搜尋或擷取工具的問題
+- 修正切換到 auto mode 後，Claude 已排好但尚未開始的檔案讀取與搜尋仍會要求核准的問題
+- 修正在 hook 修改了某個工具呼叫（或同一則回覆中較早的呼叫）之後，auto mode 會先拒絕該呼叫一次、害 Claude 得重送的問題
+- 修正權限提示沒有顯示 auto mode 為何會針對檔案、Chrome 或 workflow 發出詢問的問題
+- 修正 `SubagentStop` hook 無法阻擋透過 `SubagentHandback` 回報的 subagent 的問題（最多 `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` 次）；`last_assistant_message` 現在會包含該回報
+- 修正 Bash 指令結束在專案外的資料夾後，`FileChanged` hook 不再針對其 `matcher` 檔案觸發的問題
+- 修正在 Bedrock、Vertex、Foundry 和 gateway 上，長 session 中附加的圖片與檔案會被排在較新的工具截圖之前而被丟掉，導致 Claude 說你從未附加過拖曳進來的圖片或 PDF 的問題
+- 修正在工具很多或指令檔很大的 session 中，閒置壓縮（idle compaction）每次暫停後都重複執行、卻幾乎釋放不出空間的問題
+- 修正自動壓縮持續失敗時，Claude Desktop 的 Code 分頁和雲端 session 完全沒有任何提示的問題
+- 修正當只有 HTTP 伺服器的通知串流（notification stream）中斷，或正在等你回答它的問題時，MCP 工具呼叫會因「transport dropped mid-call」或「connection closed」而失敗的問題
+- 修正重啟後，Claude Code 不會重新連線到回傳「Invalid session ID」等錯誤的 HTTP MCP 伺服器的問題
+- 修正在 HTTP 伺服器拒絕另一個請求的憑證後，MCP 工具呼叫可能會執行兩次的情況
+- 修正 debug log 缺少已連線的本機（stdio）MCP 伺服器 stderr 的問題
+- 修正在伺服器剛連線後才開始的工具呼叫執行期間，MCP 工具清單的變更會被漏掉，以及較舊的工具清單延遲抵達時新工具會消失的問題
+- 修正 Stop 無法結束正在等待伺服器重啟的 MCP 工具呼叫的問題；以及在雲端、SDK 和 Remote Control session 中，訊息打斷 turn 後 Bash 指令仍在執行的問題
+- 修正當 git 已設定 Git LFS 但缺少 `git-lfs` 時，marketplace 和 plugin 的安裝與更新會失敗的問題；現在安裝時會告知檔案是以 LFS pointer 形式取得的
+- 修正在 `/plugin`、`/plugin enable`、`/plugin disable` 或 Uninstall 之後按住 Enter，會意外安裝 plugin 或開關到錯誤 plugin 的問題
+- 修正 `claude plugin install --config` 在儲存新的選項值後，只顯示「already installed」的問題（anthropics/claude-code#102304）
+- 修正 `claude plugin validate --strict` 會放行 `plugin.json` 中因副檔名而永遠不會載入的 `commands`、`outputStyles` 或 `workflows` 檔案的問題（anthropics/claude-code#114158）
+- 修正在啟動時按 Ctrl+C，或在 macOS 上按住它來退出，而 Claude Code 正好在更新你的登入狀態時，有時會被登出的問題
+- 修正在你自己的設定中設定了 `CLAUDE_CONFIG_DIR` 時，macOS 啟動時沒有讀取到已儲存登入資訊的問題
+- 修正組織升級到 Enterprise 後，Claude Code 在下次 `/login` 之前仍停留在 Team 方案的問題
+- 修正在會重置帶有 `Proxy-Connection: close` 或不帶 ALPN 的連線的 proxy 後面，組織政策和受管理設定無法載入的問題
+- 修正在 `~/.bash_profile` 這類登入檔會用 `exec` 啟動另一個 shell 的環境中，Bash 指令完全無法執行，以及 `module load` 和 `spack load` 出現「command not found」錯誤的問題
+- 修正桌面應用程式 Code 分頁中的每個 Bash 指令又得重新等待 `~/.zprofile` 這類執行緩慢的登入檔的問題
+- 修正當 session 的資料夾，或以 `path` 指定的網路或 WSL 資料夾不存在時，Grep 和 Glob 回覆「No files found」的問題
+- 修正當 Claude 把允許或封鎖的網站寫成 URL，或使用開頭萬用字元（例如 `*.example.com`）時，網頁搜尋會失敗的問題
+- 修正網站拒絕連線而 WebFetch 把 `http://` 位址改成 HTTPS 時，沒有告知這件事的問題（anthropics/claude-code#100990）
+- 修正在大型 repository 建立索引期間執行 `/clear` 後，或專案 `.claude` 內某個資料夾發生 I/O 錯誤時，`@` 找不到任何檔案的問題
+- 修正背景 session 無法編輯沒有任何 commit 的 git repository 中的檔案的問題；現在在第一次 commit 之前會直接編輯該資料夾
+- 修正 prompt 以檔案路徑開頭時，`ultrathink` 被忽略的問題
+- 修正 `claude install` 被 Ctrl+C 中斷時仍回報成功的問題（現在會以 exit code 130 結束），以及內建的 ripgrep 失敗時 `claude doctor` 仍回報搜尋正常的問題
+- 修正列出雲端排程任務時，Claude 會漏掉前 20 個之後的任務的問題
+- 修正從 monorepo 根目錄啟動時，`/run-skill-generator` 找不到應用程式既有的 run skill 的問題（anthropics/claude-code#81842）
+- 修正「bash output unavailable」通知在每次讀取失敗時都怪罪到另一個 Claude Code 行程的問題（anthropics/claude-code#89161）
+- 修正同時設定 `memory` 與 `isolation: worktree` 的 subagent，會在父 session 目錄中留下空的 memory 資料夾的問題（anthropics/claude-code#103308）
+- 修正在排隊的指令或訊息，或隊友（teammate）的回報之後，sandbox 的網路提示會消失的問題，包含多個網站被封鎖的情況
+- 修正在 sandbox 提示顯示期間，點擊被封鎖的指令、調整視窗大小或開啟背景 session 會導致全螢幕當機的問題
+- 修正 `claude agents` 把長問題截成一行，以及背景 session 的第二個問題在第一個被回答後就消失的問題
+- 修正給 Claude 看的指示會出現在 sandbox 封鎖網路存取的指令輸出中，以及在 Claude 應用程式中取代巢狀 subagent 回報內容的問題
+- 修正從 Windows Terminal 啟動的 WSL session 色彩褪色的問題（anthropics/claude-code#96982）
+- 修正 `http://localhost:3000` 這類連結在連接埠後面接著中文、日文或韓文時會壞掉的問題，以及 Claude 在 Claude Desktop 中用 `pbcopy` 複製的非英文文字貼上後出現亂碼的問題
+- 修正 vim mode 把拉丁字母單字和旁邊的日文、中文或韓文文字視為同一個字的問題（anthropics/claude-code#103206）
+- 修正 `/diff` 對 Claude 建立的每個檔案多算一個空白行的問題（anthropics/claude-code#93710），以及分頁中過長的 repository 名稱被截斷而看起來一模一樣的問題
+- 修正 urxvt 中滾輪轉動之後，全螢幕模式會隨滑鼠移動而捲動的問題（anthropics/claude-code#110876），以及全寬工具摘要下方出現空白列的問題（anthropics/claude-code#105395）
+- 修正 `/stats` 的項目符號與圖表顏色不一致的問題（anthropics/claude-code#85473），以及回覆中的行內程式碼（inline code）忽略自訂主題 `permission` 顏色的問題（anthropics/claude-code#73837）
+- 修正 macOS Terminal 的螢幕閱讀器模式中，VoiceOver 會跳過部分簡短回覆的問題
+- 修正 macOS Terminal 的螢幕閱讀器模式中，VoiceOver 只讀出你用方向鍵選到的第一個 `/` 或 `@` 建議的一部分的問題
+- 修正 macOS Terminal 的螢幕閱讀器模式中，按下 Shift+Tab 或核准計畫、所有編輯後，VoiceOver 沒有念出新的權限模式的問題
+- 修正 Windows 螢幕閱讀器模式中，NVDA 會跳過是／否問題的部分內容的問題
+- Agent teams：修正當 agent 認領仍被阻擋的任務時，`TaskUpdate` 沒有發出警告的問題（anthropics/claude-code#101029）
+- Mods：修正用 `$.config.set` 設定的主題要重啟後才會套用，且不會顯示在下一次 `$.config.list()` 中的問題（anthropics/claude-code#102379）
+- Mods：修正在沒有 hook 可以遮蔽（redact）內容時，`$.mcp.call` 會遺失 `structuredContent`、`_meta` 和長結果的問題（anthropics/claude-code#115958）
+- Remote Control：修正在 Claude 工作期間，傳到終端機 session 的 `/usage`、`/goal`、`/rename` 等指令，要等 turn 結束後才顯示回應的問題
+- Remote Control：修正關閉 telemetry（`DISABLE_TELEMETRY` 或 `DO_NOT_TRACK`）時，回覆要等寫完才一次出現，而不是隨 Claude 輸出即時顯示的問題
+- Remote Control：修正在被封鎖網站或指令的提示出現之後才連上 Remote Control 時，提示無法送達你的其他裝置，以及你退出並 resume session 後提示仍殘留的問題
+- Windows：修正在緩慢的 Git repository 中停止指令後，腳本大多無法立刻搬移檔案的問題（2.1.348 引入的退化）
+- 改進 Bash 權限提示：對於單獨使用相對路徑的 `rm -r`（例如 `rm -rf build`），現在會顯示該指令執行所在的資料夾
+- 改進 auto mode 封鎖指令後的提示：會顯示 Claude 對該指令的描述，而且只有在 auto mode 給出封鎖原因時才會出現
+- 改進 workflow：在雲端和 Remote Control session 中，重啟後可以自行繼續，且 resume 的 workflow 不會再重跑已經亂序完成的 agent
+- 改進 Bedrock、Vertex 和 Foundry 上，以及關閉 telemetry 時的自動壓縮（auto-compact）：不再因為程式碼或非英文文字而太晚才啟動，且壓縮期間送出的訊息會在壓縮結束後立刻被 Claude 讀取
+- 改進在桌面應用程式中使用過的 session 的 `claude --resume`：應用程式傳給 Claude 的備註現在只佔一行，不會再被顯示成你自己的訊息
+- 改進 turn 期間的 CPU 使用量，權限規則很多時效果最明顯
+- 改進 `/claude-api` skill：新增 C# 的 Managed Agents 指南，以及 Ruby 和 Rust 的 batch 與檔案指南，程式碼也配合目前的 Anthropic SDK 並使用其內建 helper
+- 變更在 `ANTHROPIC_AUTH_TOKEN` 搭配自訂 `ANTHROPIC_BASE_URL` 的請求中 `x-api-key` 的行為：現在只有 `ANTHROPIC_API_KEY`、`apiKeyHelper` 或自訂 header 才會設定它；如果你的 proxy 回應 401，請設定其中一個
+- 變更 auto mode，讓它在所有供應商上都能看到你設定中的封鎖規則（`permissions.deny`、`autoMode.soft_deny`、`autoMode.hard_deny`），減少撞到這些規則的頻率
+- 變更 Claude 給你連結的 MCP 登入流程：在瀏覽器完成後，Claude Code 會請你確認，預設選 No；無法詢問的 session 則會導向 `/mcp`
+- 變更啟動時的資料夾信任對話框，現在只顯示被信任的資料夾或 repository、一則警告和文件連結，不再列出它的規則、hook 和設定檔清單
+- 變更 sandbox 封鎖網站時的提示，改為顯示在被封鎖呼叫下方的兩行簡短文字；你允許的網站會以綠色一行確認
+- 變更 sandbox 網站的「always allow」，在前景 session 中，只要你在 `/permissions` 刪除它的規則就會立即失效，不需要重啟
+- 變更 `/background`，當執行中的 sandbox 指令會失去網路存取時，會先詢問你
+- 變更網頁擷取（web fetch）的顯示方式，現在是單一工具呼叫，不再有提示下方的 subagent 列，也沒有獨立的「Message from @web-fetch」那一行
+- 變更大部分動畫，在你的 Mac 開啟「減少動態效果」（Reduce Motion）時會保持靜止。若要恢復動畫，請在 `/config` 中關閉「Reduce motion」
+- 變更 `/model` 等對話框，在全螢幕模式下會讓 transcript 變暗（第三方供應商除外）；設定 `CLAUDE_CODE_DIM_BEHIND_DIALOGS=0` 可以關閉
+- 變更不可見字元的顯示方式，現在會以 `U+` 碼顯示，複製的文字也會包含這些碼（第三方供應商除外）；設定 `CLAUDE_CODE_SHOW_HIDDEN_CHARACTERS=0` 可以關閉
+- 變更大多數 claude.ai 帳號的桌面通知，現在會顯示 session 名稱和 Claude 回覆的開頭；若要隱藏，請在 `/config` 中關閉「Show previews in local notifications」
+- 變更使用者設定中的 `disableAllHooks`、`disableSkillShellExecution` 和 `"skipWebFetchPreflight": false`，使其優先於專案的 `.claude/settings.json`，但不會優先於 `settings.local.json`
+- 變更 `mcp_tool` hook，在其伺服器的連線或 session 中斷時，某些情況下會阻擋它所保護的動作；在 hook 上設定 `"onFailure": "continue"` 即可讓動作繼續進行
+- 變更 Claude Code，當 gateway 的受管理設定開啟 `sandbox.autoAllowBashIfSandboxed` 時，會要求核准
+- 變更 `claude plugin disable --all`，現在會略過預設啟用的內建 plugin；如果先前執行已把其中一個關掉，請執行 `claude plugin enable cc-plugin-<name>@builtin`
+- 變更原生安裝（native install）的行為，自 2027 年 1 月 6 日起，當發行頻道退回到 2.1.353 之前的版本時，會停留在目前的版本；`claude install <version>` 仍然可以安裝該版本
+- 移除第一次切換到 auto mode 時終端機中顯示的冗長通知
+- Self-hosted runner：透過 `claude self-hosted-agent-proxy` 新增對 self-hosted 環境上 Claude Tag 設定的支援（公開 beta，Linux）
+- Self-hosted runner：新增 `--hide-token-from-sandbox`（Windows 不支援），讓 Bash sandbox 中的指令拿到的是 session token 的替身
+- Self-hosted runner：修正 auto mode session 在 gateway 以 403 回應其安全檢查時，會被切換到較舊模型的問題（2.1.352 引入的退化）
+- Self-hosted runner：變更（破壞性變更）沒有 workspace trust 的 git 讀取，在遇到 split index 時會失敗（可用 `git update-index --no-split-index` 還原），並且會拒絕搜尋 submodule
+- [VSCode] 新增 `/plugin install <plugin>@<marketplace>` 和 `/plugin install <plugin> --marketplace <source>`，會開啟該 plugin 的安裝步驟
+- [VSCode] 修正登入過期後，已開啟的視窗最多每分鐘一次啟動你的 MCP 伺服器並執行 SessionStart hook 的問題
+- [VSCode] 修正 Opus 4.8 之前的模型上，Claude 有時會因為編輯器已被該次編輯修好的錯誤而重複同一個編輯的問題（2.1.337 引入的退化）
+- [VSCode] 修正在編輯器忙碌時，提議編輯中被拒絕的變更，會在其餘變更隨即被接受後被寫入檔案的問題
+- [VSCode] 修正在緩慢的遠端連線上，提議的 diff 看起來像是撤銷你剛接受的編輯，以及你用勾號接受每個變更後權限提示仍保持開啟的問題
+- [VSCode] 修正 Claude 又嘗試刪除你已在權限提示中從 `rm` 指令移除的檔案的問題
+- [VSCode] 修正當檔案的未儲存變更無法儲存，或 Autosave 關閉時，Claude 不知道它讀取的檔案有未儲存變更的問題
+- [VSCode] 修正 Manual session 在規劃期間或只包含 slash 指令時，會以另一種模式重新開啟的問題，以及快速連按 Shift+Tab 會改變新 session 啟動模式的問題
+- [VSCode] 修正你已從訊息框移除的選取行在重新載入後又跑回來的問題，以及 hook 阻擋另一個 prompt 時，Claude 已收到的 prompt 又跑回來的問題
+- [VSCode] 修正你在另一個分頁或終端機登入後，語音輸入（dictation）仍要求你登入的問題，以及你在終端機再次登入同一個帳號後，登入畫面仍停留不消失的問題
+- [VSCode] 修正新外觀忽略你 `workbench.colorCustomizations` 中的 `foreground` 和 `textPreformat.foreground` 的問題（anthropics/claude-code#118110）
+- [VSCode] 變更 sandbox 對被封鎖網站的提問，現在會以簡短的回答選項顯示在被封鎖的指令下方，而不是顯示在訊息框上方的卡片中
+- [VSCode] 變更 Claude 用來列出你開啟的分頁和讀取最近終端機指令的工具，現在在關閉 telemetry 時也能運作，其中第一個工具在 Bedrock、Vertex 和 Foundry 上也能使用
+- [VSCode] 變更「Anthropic Console」登入，在大多數設定下不再建立 API key。若要建立，請選擇「Anthropic Console (API key)」
+- [Claude Code on the web] 新增 `with-network-secrets`，供雲端環境的設定腳本使用：放在指令前面，即可使用該環境的網路 secrets，例如連到公司自己的 registry
+- [Claude Code on the web] 修正自動檢查在 Claude 等待仍在工作的 subagent 時，經常叫它 commit 和 push 的問題
+- [Claude Code on the web] 改進排程任務通知：現在在執行開始後失敗時也能收到通知（使用量上限除外），通常在任務恢復成功之前只會通知一次
+- [Claude Code on the web] 棄用（deprecated）從雲端 session 連到只支援 DSA 或原始 Diffie-Hellman 的伺服器的連線：這類連線將於 2027 年 1 月 4 日或之後終止；請在此之前更新這些伺服器
+- [Code Review] 在 Code Review 管理設定的成本 CSV 中新增「Pull request」選項：針對你選定日期範圍內審查過的每個 pull request 產生一列，附上其審查次數與成本
+- [Code Review] 變更 Code Review，不再去找編譯器或型別檢查器本來就會抓到的錯誤，讓留言聚焦在程式碼執行時才會出現的 bug
+
 ## 2.1.352
 - 新增 `/code-review --stack`，可以一次 review 一條分支和它所堆疊（stacked）的所有上游分支，結果會依分支分組。搭配 `--comment` 時，每個發現會留在各自分支的 pull request 上
 - 設定檔現在支援針對 MCP 工具的單一參數設定 deny 和 ask 規則，例如 `mcp__github__create_pull_request(repo:acme*)`
