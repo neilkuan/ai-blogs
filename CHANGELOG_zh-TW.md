@@ -2,6 +2,168 @@
 
 > 此文件由 AI 自動翻譯，僅供參考。原文請見 [CHANGELOG.md](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)
 
+## 2.1.354
+- 新增 Claude Opus 5.6（`claude-opus-5-6`），現在是大多數方案與供應商的預設 Opus 模型，1M context，每百萬 token $4/$20
+- 新增 Claude Sonnet 5.6（`claude-sonnet-5-6`），現在是大多數方案與供應商的預設 Sonnet 模型，1M context，每百萬 token $2/$10
+- 變更：帳號中儲存的 Opus 5.5 與 Sonnet 5.5 選擇會改為 5.6（Enterprise 方案需等管理員允許後才會切換）；設定中的模型 ID 維持不變。想退回的話，請使用 `/model claude-opus-5-5`
+- 變更：Opus 5.6 與 Sonnet 5.6 的 effort 預設從 medium 開始：你先前為 Opus 5.5 或 Sonnet 5.5 儲存的等級或自動壓縮（auto-compact）視窗不會沿用。請用 `/effort` 或 `/autocompact` 重新設定
+- 在 Enterprise 方案中，Opus 5.6 與 Sonnet 5.6 一開始是關閉的，管理員可以開啟。開啟後，`opus`、`sonnet` 與已儲存的 5.5 選擇才會使用它們；目前預設仍是 Opus 5.5
+- Opus 5.6 與 Sonnet 5.6 目前還不支援 Amazon Bedrock 的 Mantle 端點（`bedrock-mantle`）
+- 新增 Opus 5.6 在 Google Cloud 的 Agent Platform（Vertex）與 Claude Models on Google Cloud（Anthropic 代管）上的 fast mode
+- 變更：在終端機與 VS Code 中，開啟 fast mode 的新 session 會留在 Opus 5.5（因為 Opus 5.6 在該處無法跑 fast mode）；想切換請在模型選單中選擇 Opus 5.6
+- 變更：預設 Opus 改為需要資料保留（data retention）的版本，除非你的組織已確認可搭配它使用零資料保留（zero data retention）；若要繼續使用 Opus 5.5，請設定 `ANTHROPIC_DEFAULT_OPUS_MODEL`
+- 變更：Claude apps gateway 維持使用 5.5 模型：`auto_include_builtin_models` 不會包含 Opus 5.6 與 Sonnet 5.6，在管理員把它們列進 `models` 之前，請求都會被拒絕
+- 變更：Microsoft Foundry 的預設模型改為 Sonnet 5.6。請部署 `claude-sonnet-5-6`，或把 `ANTHROPIC_DEFAULT_SONNET_MODEL` 設為你已部署的模型
+- 變更：Amazon Bedrock 在歐盟、日本與澳洲區域尚無 5.6 profile 時，會繼續使用較舊的 Opus 與 Sonnet；設定 `ANTHROPIC_BEDROCK_REGION_PREFIX=global` 可讓所有模型改用 global profile
+- 變更：Google Cloud 的 Agent Platform 與大多數 Bedrock 區域的 Opus 和 Sonnet 改為 5.6。若沒有配額（quota），請求會失敗或卡住：請設定 `ANTHROPIC_DEFAULT_OPUS_MODEL` 與 `ANTHROPIC_DEFAULT_SONNET_MODEL`
+- 變更：大多數 Bedrock 區域（原為 4.5）與 Claude Platform on AWS（原為 4.6）的 `sonnet` 和 `opusplan` 改為 Sonnet 5.6，這會關閉待辦清單（to-do list）；設定 `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` 可保留
+- 變更：在 Amazon Bedrock 上被移到 Sonnet 5.6 的終端機與 VS Code session，若未設定模式，會以 auto mode 啟動；把 `disableAutoMode` 設為 `"disable"` 可停用
+- 新增將本機檔案傳送給支援的 connector（終端機、VS Code、桌面版 app；不含 `-p`）。第一次傳檔給各 connector 前 Claude 會先詢問。Team 與 Enterprise 方案需由 owner 開啟 File transfers
+- 新增儲存 connector 提供的檔案，存放於 `~/.claude/projects` 下的 `connector-downloads`（終端機、VS Code、桌面版 app；不含 `-p`）。Team 與 Enterprise 方案需由 owner 開啟 File transfers
+- 新增 Shift+Up/Down（Apple Terminal 為 Ctrl+X 再按 = 或 -）來設定 effort（在雲端供應商上僅限最新模型）；Claude apps gateway 與關閉 telemetry 的 Claude API 不支援（anthropics/claude-code#61904）
+- 新增 `sandbox.filesystem.ask`：沙箱（sandbox）中的指令在你於提示中允許之前，無法開啟這些路徑
+- 新增提示：當你在終端機中恢復的對話，同時還在桌面版 app 或另一個終端機中開啟時會顯示通知，因為兩邊看不到彼此的作業
+- 新增啟動警告與 `/status` 一行提示：當 auto memory 的 `MEMORY.md` 超過 200 行或 25KB 的載入上限時
+- 新增全螢幕模式下用滑鼠水平捲動寬表格與程式碼區塊（第三方供應商除外）；設定 `CLAUDE_CODE_HORIZONTAL_SCROLL=0` 可改為自動換行
+- 新增 iTerm2 3.7.9 以上版本全螢幕 transcript 中的圖片縮圖（tmux 與第三方供應商除外）
+- 修正 `claude -p --json-schema` 與帶有 schema 的 workflow agent，在內容過濾器（content filter）中斷回覆時仍回報成功的問題（2.1.353 的回歸問題（regression））
+- 修正家目錄路徑含反斜線時，Linux 與 macOS 上透過 npm 更新失敗的問題（2.1.353 的回歸問題）
+- 修正 `/code-review --base <branch>` 經常審查該分支而非你自己的變更的問題（2.1.349 的回歸問題）
+- 修正僅限 Read、Grep 與 Glob 的 subagent 在 auto mode 下會收到你最近訊息的問題（2.1.347 的回歸問題）
+- 修正刪除背景 session 時，會連同其 worktree 一起移除另一個已停止、且在該 worktree 內啟動的 session 尚未提交的變更
+- 修正背景 subagent 擁有自己的 worktree，但在尚未變更任何東西、且於用量上限或回合上限後被恢復時，會去編輯你主要 checkout 的問題
+- 修正多個 agent 同時結束時，已完成 agent 的 worktree 與分支有時會被遺留的問題
+- 修正透過 sshfs 儲存時，若伺服器無法存下新內容，檔案會被清空或損毀的問題；現在儲存會失敗並保留舊檔案
+- 修正當損壞的連結或 `~/.claude/projects` 中的檔案導致對話無法儲存時，終端機警告太晚出現或沒出現的問題：現在會在第一次儲存失敗時顯示，並指出資料夾名稱
+- 修正先排入 `/clear` 之類的斜線指令、再排入一則訊息後按 Up 的問題：兩者會被合併，導致訊息從未送出
+- 修正 `claude -p` 在背景 subagent 回報前有時就先結束的問題，發生於其 Monitor 或背景指令剛結束，或剛好收到訊息時
+- 修正 `claude -p` 在排程喚醒（scheduled wakeup）仍讓執行維持開啟時，10 分鐘後就停止背景 subagent 與 workflow 的問題
+- 修正 `claude -p` 在背景工作完成後有時仍維持開啟，然後因 Claude 設定的備援計時器而在第二次回答後才結束的問題
+- 修正 `claude -p` 在等待背景工作時被 SIGTERM 或 Ctrl+C 停止，有時沒有輸出任何回覆的問題
+- 修正 `claude -p` 在結果之後才收到用量上限更新時，以 exit 1 結束並顯示「No messages returned from query」的問題（anthropics/claude-code#103253）
+- 修正 `--agent` 指定了帶有 `tools` 清單的 agent 時，`claude -p --json-schema` 沒有回傳結構化輸出的問題
+- 修正 `claude -p` 與 Agent SDK session 重啟後 prompt cache 未命中（cache miss）的問題，原因是系統提示中有一段關於圖表的提示時有時無
+- 修正雲端 session 中，subagent 自己的 subagent 執行超過兩分鐘時，結果會遺失的問題
+- 修正雲端 session 在回覆途中被關閉後，Claude 會盲目重複工具呼叫的問題：現在會被告知該呼叫已經開始，但結果未知
+- 修正當你要求的 subagent 數量超過可同時執行的數量時，Claude 會中途停下來問該怎麼辦的問題：現在會在其他 subagent 結束時陸續啟動剩下的
+- 修正你用 Ctrl+X Ctrl+K 停止所有 agent 後，Claude 有時會立刻啟動下一批 subagent 的問題
+- 修正在桌面版 app、VS Code 與雲端 session 中送出後續訊息後，執行中的 subagent 的網頁搜尋上限沒有重置的問題
+- 修正 `claude stop`、`attach`、`logs`、`respawn` 與 `rm` 不接受 `/status` 顯示的完整 session ID 的問題
+- 修正 `claude agents` 中，列表重新排序時回覆框會關閉，導致剩下的回覆內容被送到新的或不同的 session 的問題
+- 修正 session 在兩個視窗中開啟時，提醒與 `/loop` 會執行兩次的問題：現在只會在你最後輸入的視窗中執行一次
+- 修正 `/goal` 啟用中，Claude 有時會自己重新開始的問題：包含你按 Esc 後一分鐘內，或在你關閉自動繼續（auto-continue）、用量上限重置後的檢查時間點
+- 修正在雲端與 Remote Control session 中，附帶檔案送出 `/goal` 時，目標沒有設定成功或檔案遺失的問題
+- 修正預設模型未啟用時，`claude --model default` 在 Amazon Bedrock、Google Cloud 的 Agent Platform 與 Microsoft Foundry 上失敗的問題
+- 修正在 Foundry、Bedrock 與 Vertex 上，模型別名與其 `--fallback-model` 或 `fallbackModel` 清單全都無法使用時，回合會失敗的問題：現在會改由較舊版本的模型回答
+- 修正當 `availableModels` 或你的組織只允許較舊版本時，帶有 `model: opus` 或 `sonnet` 的 skill 與指令仍使用 session 模型的問題
+- 修正 Bedrock 與 Vertex 上建議升級較新模型的問題：選 Yes 可能會把固定的模型移到另一個區域（例如從 `eu.` 到 `global.`），而且若專案設定固定了該模型，建議會再次出現
+- 修正使用第三方供應商時，在 `/model` 中對已儲存別名（如 `sonnet` 或 `opus[1m]`）那一列按 Enter，會把它換成固定模型 ID，導致不再跟隨較新模型的問題
+- 修正在 Microsoft Foundry 或 Bedrock Mantle 上於 `/model` 選擇 Sonnet 後，若最新的 Sonnet 不可用，之後的 session 會失敗的問題
+- 修正當 Claude apps gateway 只以供應商 ID（例如 `eu.anthropic.claude-opus-5-5`）列出模型時請求失敗，以及它只列出 Haiku 5.5 時 `haiku` 與背景請求失敗的問題
+- 修正使用預設模型的對話在途中登入過期、並以 `/login` 更新後，有時會切換模型的問題
+- 修正原本只用於單一回合的 skill 或指令 `model`，在你把 session 移到背景或使用 `--continue` 或 `--resume` 後仍然持續沿用的問題
+- 修正 fast mode 關閉後，在該回合剩餘時間與 subagent 中仍維持開啟的問題
+- 修正在 Microsoft Foundry 與 Google Vertex AI 上，長回覆在伺服器仍持續傳送 keep-alive ping 時，於 5 分鐘後被截斷的問題
+- 修正在 Amazon Bedrock 上，設定 `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS` 或串流失敗後，長回答永遠送不到，或 5 分鐘後被放棄並重新請求的問題
+- 修正圖片傳到不支援圖片的模型後，每則訊息與 `/compact` 都失敗並顯示「does not support image input」的問題；現在會改為不帶圖片回答，而不是使用 `--fallback-model`
+- 修正讀取或貼上損壞的 PNG 時出現 API 錯誤，以及 Claude API 拒絕某張損壞圖片時，旁邊正常的圖片也被從對話中移除的問題
+- 修正在某些 gateway 後，指令輸出 NUL 位元組（例如 `find -print0`）後，之後每則訊息都失敗的問題
+- 修正部分使用 Microsoft Entra ID 的 MCP server 登入失敗的問題，原因是 Claude Code 在 server 位址後多加了斜線
+- 修正在沒有終端機的情況下（例如 CI，或不加 `-t` 的 `ssh`）執行 `claude mcp login` 會把你從 MCP server 登出的問題
+- 修正當 MCP server 以錯誤頁面回應用戶端註冊時，`/mcp` 與 `claude mcp list`、`get`、`login` 顯示原始 HTML 的問題；現在會說明該檢查什麼，例如 API key
+- 修正 `mcp_tool` hook 在其 MCP server 的 session 剛過期後有時被略過（主要發生在 `claude -p` 與 SDK），以及遠端 HTTPS server 拒絕連線後 hook 一直維持關閉的問題；設定 `"onFailure": "block"` 可在 hook 沒有回應時阻擋該動作
+- 修正設定資料夾為唯讀時，SessionStart、Setup、CwdChanged 與 FileChanged hook 被略過的問題
+- 修正在尚未提供預設模型的 gateway 後，prompt hook 沒有給出判定結果的問題：現在也會嘗試對話會退回使用的較舊模型
+- 修正在 server-managed settings 中新啟用的 plugin，在舊設定仍被快取時，於 VS Code 與桌面版 app 中維持關閉的問題
+- 修正對於帶有 `C:/` 路徑且沒有參數名稱的 MCP deny 與 ask 規則缺少警告，以及 Claude 儲存的規則（例如 `Write(path)` deny 規則）不會生效時沒有告知 Claude 的問題
+- 修正在送出大寫停止原因 `END_TURN` 的 gateway 後，auto mode 阻擋安全動作的問題
+- 修正當 `cp`，或帶有 `$` 或模式的 `sed -n`，僅透過指向工作目錄之外的符號連結（symlink）讀取檔案時，auto mode 仍要求權限的問題
+- 修正 auto mode 讓平行 subagent 在不同網站上重複執行 Claude in Chrome 動作的問題
+- 修正在有大量追蹤分支的儲存庫中，auto mode 的記憶體隨每次工具呼叫持續增長的問題
+- 修正 Bedrock、Vertex、Foundry 與 gateway 上不必要的 Bash 權限提示：設有 `Read` deny 規則時，`cd` 後只接允許的讀取動作，以及僅為文字的 `$$(`
+- 修正 `/permissions` 在已開啟的 session 中有時不顯示專案已儲存規則的問題
+- 修正在 git 儲存庫之外啟動的 session 中，Claude 要求你批准進入 worktree，接著卻失敗並顯示「Cannot enter an existing worktree」的問題
+- 修正在 `git` 暫時回應較慢時（例如忙碌的 Windows 機器），一些正常的 worktree 被拒絕並建議移除其 `.git` 項目的問題
+- 修正 Bash 工具中的 `grep` 搭配 `grep -vE '(^#|^\s*$)'` 這類過濾條件時，會隱藏某些行或保留空白行的問題
+- 修正在沒有 `~/.bashrc` 或 `~/.zshrc` 的帳號上，Bash 指令找不到 `module`、`ml` 與 `spack` 的問題
+- 修正在 `~/.zshrc` 中設定了 fnm 的 Mac 上，`fnm use` 在 Claude Desktop 的 Code 分頁中無效的問題
+- 修正指令的長輸出因無法儲存而被截斷時沒有告知 Claude，以及以「Send now」送出的訊息中斷搜尋時，沒有告知 Claude Grep 與 Glob 結果不完整的問題
+- 修正在 Linux 上多個 session 同時執行時，沙箱指令有時無法啟動，以及在 macOS 上 Claude Code 被終止或當機後指令仍持續執行的問題
+- 修正一個造成非預期登出的原因：閒置的 session 在休眠中的筆電短暫喚醒時更新了登入狀態
+- 修正殘留的 `.oauth_refresh.lock` 資料夾內有檔案時，登入過期後每個 prompt 都以 401 失敗的問題
+- 修正登入期間發生短暫伺服器或網路錯誤後，你的訂閱方案沒有被儲存，可能導致 Sonnet 成為預設模型的問題
+- 修正 `/usage` Stats 顯示的 token 總數偏高兩到三倍的問題：現在每個回應只計算一次，所以你的總數會下降；對於 transcript 仍在磁碟上的日子，已儲存的數字會被修正
+- 修正 `/usage` Stats 漏掉 Workflow agent，以及 transcript 超過 100 MB 的 session 開頭部分的問題
+- 修正在沒有 API key 的 Console 登入下，`/feedback` 儲存成檔案而不是送出回報，以及 VS Code 中不顯示 session 問卷的問題
+- 修正 Mac 在 `NODE_OPTIONS=--use-system-ca` 下無法連線的問題：現在所有作業系統都會保留內建憑證，除非設定 `CLAUDE_CODE_CERT_STORE=system`（anthropics/claude-code#91426）
+- 修正 `/config` 中的推播通知開關在不同裝置間互相覆蓋對方的值，以及登入過期後無法儲存的問題；儲存失敗現在會顯示警告
+- 修正已排入佇列的訊息會帶走你在 IDE 中為下一則訊息選取的行的問題
+- 修正經由連結匯入專案外檔案的 CLAUDE.md imports，在沒有詢問的情況下被略過的問題（anthropics/claude-code#113267）
+- 修正使用 `--no-session-persistence` 或 `CLAUDE_CODE_SKIP_PROMPT_HISTORY` 正常結束後，背景指令與 monitor 的輸出仍留在暫存資料夾的問題；背景 session 會保留自己的輸出
+- 修正全螢幕模式下，長 prompt 的結尾在任務清單下方被截掉的問題
+- 修正 Claude Desktop 的 Code 分頁在 Claude 作業期間，要求權限讀取你附加的檔案的問題
+- 修正 Claude Desktop 的 Code 分頁在 Bash 有執行 `PostToolUse` hook 時，沒有顯示 shell 指令編輯檔案的 diff，以及有時忽略專案 `alwaysThinkingEnabled` 設定的問題
+- 修正第三方供應商的 token 過期後，Claude Desktop 中模型切換失敗，以及 auto mode 阻擋指令的問題
+- Linux：修正在 Wayland 上安裝了 `wl-copy` 時，部分複製的文字（例如憑證與 Perl 程式碼）無法貼到其他 app 的問題
+- Remote Control：修正啟動失敗時，會刪除回訪 session 的 worktree 與尚未推送的 commit 的問題。來自 `WorktreeCreate` hook 的資料夾也會保留；若該 hook 之後失敗，請備份並移除該資料夾
+- Remote Control：修正從 `claude remote-control` 提供的 session 傳送的檔案，無法在 Claude 行動 app 中開啟的問題
+- Remote Control：修正 API 錯誤或用量上限後，session 在 Claude app 中看起來閒置，或 Claude Code 無法載入你組織的必要設定後，卻看起來仍在持續作業的問題
+- Remote Control：修正僅設定 `ALL_PROXY` 時的問題：`NO_PROXY` 中單獨的網域名稱沒有涵蓋其請求、在無回應的 proxy 後退出很慢，以及 proxy 登入資訊中多餘的 `%` 導致啟動失敗
+- Windows：修正過長的指令被拒絕或無法啟動的問題：超過約 30,000 字元的 Bash（例如寫入長檔案的指令），以及超過約 32,000 字元的 PowerShell
+- Windows：修正在有數百個 git worktree 的儲存庫中，auto mode 出現「EMFILE: too many open files」錯誤的問題（2.1.348 的回歸問題）
+- Windows：修正設有相對路徑的 `Read` deny 規則時，部分 Grep 與 Glob 搜尋（主要在 subagent 中）因「Refusing to search」而失敗的問題
+- Windows：修正背景任務或排入佇列的 prompt 啟動下一回合時，Claude 的回覆短暫消失或延遲顯示的問題
+- Windows：修正在公司政策封鎖登錄檔（registry）工具的電腦上，`/desktop` 與 `claude --desktop` 回報未安裝 Claude Desktop 的問題
+- 還原：不再讓 `SubagentStop` hook 阻擋結構化輸出，或在 `last_assistant_message` 中讀取它（2.1.353 新增）；請改用 `StructuredOutput` 上的 `PreToolUse` hook
+- 改善 `/goal`：字數上限從 4,000 提高到 8,000 字元，目標達成後 Claude 會更快停止，而且當只是「或在 20 回合後停止」這類限制結束了目標時，會明確說明
+- 改善 subagent 在你拒絕其某個工具呼叫後的行為：它們比較不會去找別的方法來做同一件事
+- 改善在方案用量上限後被恢復的 subagent：現在會被告知檔案可能已經變動，因此比較不會覆蓋你在等待期間所做的編輯
+- 改善全螢幕模式下的沙箱權限提示：除了按對應按鍵，現在也可以直接點選選項來回答
+- 改善 `/doctor prompt-audit`：會檢查已儲存的記憶，並找出會讓 Claude 寫作變差的寫作風格規則，例如「sacrifice grammar」
+- 更新 `/claude-api` skill 以支援 Opus 5.6 與 Sonnet 5.6，加入遷移與 prompting 指引，並在 Linux、WSL 與 macOS 上提供 `ant` CLI 的一行安裝指令
+- 在 Amazon Bedrock 上，若你的區域沒有對應 profile，完整模型 ID（例如 `claude-opus-5-6`）可能會走 `global.` profile；若要留在你的區域，請在 `modelOverrides` 中把它對應到區域 profile
+- 變更：當帳號沒有新模型時，Claude Platform on AWS、Claude Models on Google Cloud（Anthropic 代管）與 Amazon Bedrock（Mantle）會切換到較舊的 Opus 或 Sonnet
+- 變更：`enforceAvailableModels` 在清單允許先前的預設模型、但不允許新模型時，會保留先前的預設模型，而不是取第一個項目
+- 變更：在 Amazon Bedrock、Google Cloud 的 Agent Platform 與 Microsoft Foundry 上，帶有 `model: opus`、`sonnet` 或 `haiku` 的 skill 與指令，改為使用 session 中該系列的版本
+- 變更：Google Cloud 的 Agent Platform 上的 5.6 模型會使用為 5.5 設定的區域（若該區域沒有 5.6 則維持 5.5），除非設定了 `VERTEX_REGION_CLAUDE_5_6_OPUS` 或 `VERTEX_REGION_CLAUDE_5_6_SONNET`
+- 變更：在 Google Cloud 的 Agent Platform 上，終端機中的 `/fast` 會切換到可跑 fast mode 的 Opus 5.6
+- 變更：`--settings` 中的 `"fastMode": true`（Opus 5.5 在 Google Cloud 的 Agent Platform 上會忽略它）現在會在該處以雙倍價格執行 Opus 5.6 fast mode（`global`、`us` 與 `eu` 區域；`-p` 中不會顯示通知）
+- 變更（破壞性變更（breaking change））：`sonnet`：若 `CLAUDE_CODE_EXTRA_BODY` 把 thinking 設為 `disabled` 或 `between_tools`，Sonnet 5.6 會報錯；請移除該設定，或固定使用接受 `between_tools` 的 Sonnet 5.5
+- 變更：由 Claude 發起的 MCP 登入改回在你的瀏覽器中完成，不再出現 2.1.353 加入的、Claude Code 內的第二道確認
+- 變更：`mcp_tool` hook 在其 server 重啟或連線持續中斷時，會改為重試（因此可能執行兩次），而不是直接阻擋；設定 `"onFailure": "block"` 可在重試失敗時阻擋
+- 變更：受管理的 `PostToolUse` hook：當它們改寫失敗工具呼叫的輸出時，該呼叫仍會維持錯誤狀態，無法把它變成成功
+- 變更：關閉 beta 或串流失敗後的 Bedrock 請求，現在會等待最多 15 分鐘並減少重試，除非設定了 `CLAUDE_CODE_RETRY_WATCHDOG`；設定 `CLAUDE_STREAM_IDLE_TIMEOUT_MS=300000` 可還原此行為
+- 變更：從 npm 安裝的 plugin 需要 npm 7 以上；包裝 `npm` 的 wrapper 必須傳遞 `NODE_OPTIONS`，且要留在同一個資料夾
+- 變更：`forceLoginOrgUUID`：搭配 `forceRemoteSettingsRefresh` 時，部分以其他組織登入的 session 將無法再啟動；請執行 `claude auth logout`，再執行 `claude auth login`
+- 變更：當你選擇恢復或 `/branch` 之前的 prompt 時，`/rewind` 會保留目前的權限模式；plan mode 的 prompt 仍會開啟 plan mode（anthropics/claude-code#104342）
+- 變更：@-mention 會略過部分指向專案之外的符號連結；若要附加，請為其指向的檔案新增 `Read` allow 規則
+- 變更：狀態摘要與 `--bg` 名稱現在會送出 `CLAUDE_CODE_EXTRA_BODY` 中設定的 `inference_geo`；若小型模型（`ANTHROPIC_DEFAULT_HAIKU_MODEL`）是 Haiku 4.5，則改用 session 的模型
+- 變更：詳細 beta 追蹤中，`OTEL_LOG_ASSISTANT_RESPONSES=0` 現在也會讓 request span 不含 `response.model_output`；取消設定或設為 `1` 可保留該屬性
+- 變更：當 GNOME 設為減少動態效果時，Linux 上大部分動畫會維持靜止。要恢復請在 `/config` 中關閉「Reduce motion」
+- 變更：在連接器清單更新時，雲端與 Remote Control session 會跳過使用保留名稱（例如 `workspace`）的 connector，與啟動時的行為一致。請重新命名該 connector 才能使用
+- Windows：變更：連結到網路共用的專案 agent、指令與 `.mcp.json` 檔案，在資料夾被信任後就會載入
+- 移除：輸入框上方的「Sandbox blocked」那一行：被阻擋的網站會顯示在被阻擋的指令下方，而背景指令結束的通知會附上被阻擋的數量
+- Self-hosted runner：修正在 split index 上，沒有 workspace trust 時 `git status`、`git diff` 與其他 git 讀取失敗的問題，除非同時使用 `index.sparse`（2.1.353 的回歸問題）
+- Self-hosted runner：修正當 `git --version` 失敗或卡住（例如 git 設定檔格式錯誤）時，啟動報告 `found <none>`、彷彿沒裝 git 的問題
+- Self-hosted runner：變更被拒絕的儲存庫設定的錯誤訊息，現在會指出檔案與項目。請更新比對舊文字的警報：改找 `[runner:session] repo-committed`
+- Self-hosted runner：變更預設的 Opus 與 Sonnet；沒有存取權限或配額時，session 可能失敗、卡住或切換模型。請同時設定 `ANTHROPIC_DEFAULT_OPUS_MODEL` 與 `ANTHROPIC_DEFAULT_SONNET_MODEL`
+- Self-hosted runner：這兩個變數不涵蓋以名稱直接指定 `claude-opus-5-6` 的 session。若你的 gateway 沒有它，請把它加進去，或在 runner 設定中設定 `"fallbackModel": ["claude-opus-5-5"]`
+- [VSCode] 新增新版介面的選用系統通知，在你切到其他視窗、Claude 需要你時提醒（開啟 `claudeCode.systemNotifications`）
+- [VSCode] 新增可關閉的警告：當 `DISABLE_PROMPT_CACHING` 或各模型變數（如 `DISABLE_PROMPT_CACHING_OPUS`）關閉了 prompt caching 時顯示
+- [VSCode] 修正數字鍵無法在訊息框中回答權限提示的問題：請輸入數字，再按 Enter 確認（anthropics/claude-code#117825、anthropics/claude-code#118211）
+- [VSCode] 修正儲存終端機 diff 以接受變更時，會遺失 Claude 的編輯或你在檔案中輸入的未儲存文字的問題
+- [VSCode] 修正側邊欄中尚未送出的 prompt，在 VS Code 當機或關閉再重開時有時會遺失的問題
+- [VSCode] 修正 Claude 在你倒回（rewind）的原始 session 中，完成已倒回的 prompt，或在背景任務結束時重做已倒回的編輯的問題
+- [VSCode] 修正視窗重新載入後，Rewind 漏掉壓縮（compaction）之前的 prompt（見其清單中的「Show older messages」），以及 `/compact` 之後立即 rewind 或 fork 會遺失 skill 與 `/goal` 的問題
+- [VSCode] 修正在 session 第一個 prompt 處 rewind 或 fork 時 plan mode 遺失，或帶有未送出訊息的新 session 在重新載入或移到另一個視窗時，plan mode 變成 auto mode 的問題
+- [VSCode] 修正你往上捲動後回答權限提示或問題時，聊天畫面跳到最底的問題，以及新版介面在指令完成時，捲離你正在閱讀內容的問題
+- [VSCode] 修正關閉新版介面時，面板沒有任何跡象顯示失敗的請求正在等待重試的問題
+- [VSCode] 改善被阻擋指令下方的沙箱問題：游標停在其上時輸入的文字會進入訊息框，且問題關閉時不會遺失
+- [VSCode] 變更：編輯器分頁中的 Session history 在 Claude 作業期間，會在新分頁開啟你選的 session，因此關閉該分頁不會再中斷作業
+- [VSCode] 變更：新版介面的聊天文字改用你佈景主題的文字顏色，而非較強烈的顏色，粗體則再加強一級（anthropics/claude-code#118341）
+- [Remote Control] 修正若在電腦休眠數小時後開啟某些 session，它們會永久結束的問題；現在電腦喚醒後可以繼續
+- [Code Review] 新增 Code Review 管理設定中，每個儲存庫可選用的每月花費上限：可為每個儲存庫設定預設值，或只為單一儲存庫設定上限，避免忙碌的儲存庫用光你的預算
+
 ## 2.1.353
 - MCP server 提供的 Skills 現已正式推出（GA）
 - 在 `claude -p --output-format json` 新增 `earlier_results`：當背景工作觸發另一個 turn 時，會帶出先前各 turn 的回答
