@@ -2,6 +2,9 @@
 
 > 此文件由 AI 自動翻譯，僅供參考。原文請見 [CHANGELOG.md](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)
 
+## 2.1.355
+- 修正多項錯誤並提升穩定性
+
 ## 2.1.354
 - 新增 Claude Opus 5.6（`claude-opus-5-6`），現在是大多數方案與供應商的預設 Opus 模型，1M context，每百萬 token $4/$20
 - 新增 Claude Sonnet 5.6（`claude-sonnet-5-6`），現在是大多數方案與供應商的預設 Sonnet 模型，1M context，每百萬 token $2/$10
