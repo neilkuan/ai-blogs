@@ -2,6 +2,9 @@
 
 > 此文件由 AI 自動翻譯，僅供參考。原文請見 [CHANGELOG.md](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)
 
+## 2.1.358
+- Windows：改善自動模式（auto mode）的行為。當 Git Bash 中的 `rm` 指令沒有明確寫出目標時（例如 `cd out && rm -rf *`），現在會直接進行檢查，不再詢問或拒絕執行
+
 ## 2.1.357
 - 錯誤修正與穩定性改善
 
